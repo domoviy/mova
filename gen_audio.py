@@ -3474,15 +3474,26 @@ async def main():
     #    від найбільшої швидкості до найменшої).
     # 3) Курси йдуть у порядку списку COURSES (як і раніше — порядок
     #    курсів природно зберігається, бо сортування стабільне).
+    # Але НАЙПЕРШЕ — пріоритет: спочатку файли, яких у маніфесті ще немає
+    # (NEW) або чий текст/голос змінився (CHANGED) — без них користувач
+    # не чує картку або чує стару версію. Лише потім — покращення файлів,
+    # які вже є й звучать правильно (той самий хеш, бракує лише позначки):
+    # обрізання тиші (TRIM) і догенерування таймінгу (TIMING-BACKFILL).
+    # Тож увімкнене обрізання для великого курсу не затримує нові картки.
     course_order = {course: idx for idx, course in enumerate(COURSES)}
     lang_rank_by_course = {
         course: {lang: i for i, lang in enumerate(order)}
         for course, order in course_lang_order.items()
     }
 
+    def is_upgrade_only(t):
+        existing = t.get("existing_hash")
+        return existing is not None and existing == t.get("content_hash")
+
     def sort_key(t):
         rank_map = lang_rank_by_course.get(t["course"], {})
         return (
+            1 if is_upgrade_only(t) else 0,
             course_order.get(t["course"], 999),
             rank_map.get(t["lang"], 999),
             -int(t["rate"])
@@ -3492,6 +3503,10 @@ async def main():
 
     total_tasks = len(tasks)
     print(f"Знайдено нових/змінених завдань для генерації: {total_tasks}", flush=True)
+    if tasks:
+        upgrades = sum(1 for t in tasks if is_upgrade_only(t))
+        print(f"  · спершу нові й змінені: {total_tasks - upgrades}; "
+              f"потім покращення наявних (TRIM / TIMING-BACKFILL): {upgrades}", flush=True)
     if not tasks:
         print("Всі файли синхронізовані з manifest.json.", flush=True)
         if _R2_PENDING_MANIFESTS or _PRUNED_TOTAL:
