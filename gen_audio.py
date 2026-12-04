@@ -41,7 +41,7 @@ try:
     import miniaudio
 except ImportError:
     miniaudio = None
-    # Потрібно лише для обрізання тиші (TTS_TRIM_COURSES, див. trim_mp3_silence):
+    # Потрібно для обрізання тиші (типово увімкнене, див. TRIM_COURSES і trim_mp3_silence):
     # декодує mp3 у PCM, щоб знайти, де реально починається й закінчується голос.
 
 if edge_tts:
@@ -971,11 +971,14 @@ def manifest_hash_part(value):
 # («еквалайзері») у вправі на вимову. Тишу вирізаємо цілими mp3-кадрами —
 # без перекодування, тобто без втрати якості й без ffmpeg.
 #
-# Вмикається лише для курсів із TTS_TRIM_COURSES (через кому або "all") і
-# категорій із TTS_TRIM_CATS (типово лише vocab: term/short/def/def2/def3/forms).
-# Діалоги свідомо не чіпаємо: між репліками природна пауза потрібна.
-TRIM_COURSES = {c.strip() for c in os.environ.get('TTS_TRIM_COURSES', '').split(',') if c.strip()}
-TRIM_CATS = {c.strip() for c in os.environ.get('TTS_TRIM_CATS', 'vocab').split(',') if c.strip()}
+# Типово обрізаємо ВСЕ аудіо: усі курси, усі категорії (слова, квізи, діалоги,
+# Sprachbausteine, Schreiben, Mündliche Prüfung, Grammatik-Trainer, службові фрази).
+# Звузити можна змінними TTS_TRIM_COURSES / TTS_TRIM_CATS (через кому; "all" — усі),
+# вимкнути — TTS_TRIM_COURSES=none. Паузу між репліками діалогу й між полями
+# картки робить сам застосунок (V.pause, «Пауза» в налаштуваннях), тож обрізана
+# тиша в кінці файлу її не прибирає.
+TRIM_COURSES = {c.strip() for c in os.environ.get('TTS_TRIM_COURSES', 'all').split(',') if c.strip() and c.strip() != 'none'}
+TRIM_CATS = {c.strip() for c in os.environ.get('TTS_TRIM_CATS', 'all').split(',') if c.strip()}
 # Скільки тиші лишати перед першим і після останнього звуку голосу (с).
 # Початок: ще +2 «розгінні» кадри (TRIM_PRIME_FRAMES), тож фактично ~0,08–0,1 с.
 TRIM_LEAD_KEEP = float(os.environ.get('TTS_TRIM_LEAD', '0.03'))
@@ -995,7 +998,7 @@ TRIM_MIN_ENERGY_KEPT = 0.97
 
 def trim_wanted(course, internal_cat):
     """Чи обрізати тишу у файлах цього курсу й категорії (див. TRIM_COURSES)."""
-    if not TRIM_COURSES or internal_cat not in TRIM_CATS:
+    if not TRIM_COURSES or ('all' not in TRIM_CATS and internal_cat not in TRIM_CATS):
         return False
     return 'all' in TRIM_COURSES or course in TRIM_COURSES
 
@@ -2343,7 +2346,10 @@ async def generate_system_phrases():
             continue
         for key, text in phrases.items():
             mkey = f"{lang}/{key}"
-            h = compute_content_hash(text, voice, "100")
+            # "+c" — файл з обрізаною тишею (старі без позначки перегенеруються).
+            # Застосунок бере значення лише як ?v= для кешу, тож позначка йому не заважає.
+            trim = trim_wanted(SYSTEM_DIR, "system")
+            h = manifest_value(compute_content_hash(text, voice, "100"), False, trim)
             out = root / lang / f"{key}.mp3"
             if manifest.get(mkey) == h and (STORAGE == 'r2' or out.exists()):
                 continue
@@ -2351,7 +2357,7 @@ async def generate_system_phrases():
             ok = False
             for attempt in range(3):
                 try:
-                    await synthesize_speech(text, voice, "100", str(out), want_timing=False)
+                    await synthesize_speech(text, voice, "100", str(out), want_timing=False, trim=trim)
                     ok = True
                     break
                 except Exception as e:
@@ -2669,7 +2675,8 @@ async def main():
     if TRIM_COURSES:
         # Без декодера файли позначались би "+c" без реального обрізання.
         if miniaudio is None:
-            raise SystemExit("❌ TTS_TRIM_COURSES задано, але пакет 'miniaudio' не встановлено (pip install miniaudio).")
+            raise SystemExit("❌ Обрізання тиші увімкнене, але пакет 'miniaudio' не встановлено (pip install miniaudio).\n"
+                             "   Встановіть його або вимкніть обрізання: TTS_TRIM_COURSES=none.")
         print(f"Обрізання тиші: курси {', '.join(sorted(TRIM_COURSES))}; категорії {', '.join(sorted(TRIM_CATS))}.", flush=True)
     if STORAGE in ('r2', 'both'):
         import shutil
@@ -3397,7 +3404,7 @@ async def main():
                         existing_value = manifest_data.get(mkey)
                         existing_hash = manifest_hash_part(existing_value)
 
-                        if existing_value != content_hash:
+                        if existing_value != manifest_value(content_hash, False, trim_wanted(course, internal_cat)):
                             tasks.append({
                                 "id": item_id,
                                 "course": course,
@@ -3446,7 +3453,7 @@ async def main():
                       existing_value = manifest_data.get(mkey)
                       existing_hash = manifest_hash_part(existing_value)
 
-                      if existing_value != content_hash:
+                      if existing_value != manifest_value(content_hash, False, trim_wanted(course, "gram")):
                           tasks.append({
                               "id": f"gram_word_{slug}",
                               "course": course,
