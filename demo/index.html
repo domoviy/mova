@@ -32,9 +32,12 @@ button{font:inherit;cursor:pointer}
 [hidden]{display:none!important}
 .logo path,.logo line{fill:none;stroke:var(--gold);stroke-width:35;stroke-linecap:round;stroke-linejoin:round}
 /* телефон: рамка 9:16 і застосунок усередині */
-.phone{aspect-ratio:9/16;background:#050806;border-radius:clamp(22px,3.2vh,44px);padding:clamp(6px,1vh,12px);
+/* рамка й радіус — у частках висоти телефона (--ph), а радіус екрана = радіус рамки − рамка:
+   закруглення концентричні, і відступ від екрана до краю телефона однаковий і на прямих, і на кутах */
+.phone{--ph:50vh;--pad:calc(var(--ph) * .012);--r:calc(var(--ph) * .05);height:var(--ph);
+  aspect-ratio:9/16;background:#050806;border-radius:var(--r);padding:var(--pad);
   box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.08)}
-.phone iframe{display:block;width:100%;height:100%;border:0;border-radius:clamp(16px,2.4vh,34px);background:#f7f3ea}
+.phone iframe{display:block;width:100%;height:100%;border:0;border-radius:calc(var(--r) - var(--pad));background:#f7f3ea}
 /* 1. старт */
 #intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;padding:2vh 3vw}
 .intro-head{display:flex;align-items:center;gap:2.5vw}
@@ -49,7 +52,6 @@ button{font:inherit;cursor:pointer}
 @keyframes up{to{opacity:1;transform:none}}
 .previews{display:flex;gap:3vw;opacity:0;animation:up .9s ease 2.8s forwards}
 .previews figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:1.2vh}
-.previews .phone{height:50vh}
 .previews .phone{overflow:hidden}
 /* превʼю: застосунок у розмірі справжнього телефона (390 px), зменшений цілком — як знімок екрана */
 .previews iframe{pointer-events:none;width:390px;transform-origin:0 0}
@@ -59,7 +61,7 @@ button{font:inherit;cursor:pointer}
 .lang-btn .flag{height:2.4vh;width:3.6vh;flex-shrink:0;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
 /* 2. урок */
 #main{position:fixed;inset:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:3vw;padding:3vh 3vw}
-#main .phone{height:94vh}
+#main .phone{--ph:94vh}
 .side{height:100%;display:flex;flex-direction:column;justify-content:center;gap:3vh}
 .side.left{align-items:flex-end;text-align:right}
 .side.right{align-items:flex-start}
@@ -72,11 +74,15 @@ button{font:inherit;cursor:pointer}
 .side-lbl{font-weight:700;font-size:2.2vh;color:var(--muted)}
 .langs{display:flex;flex-direction:column;gap:1.4vh}
 .langs .lang-btn{min-width:15vw;text-align:left}
-#qr-mini{margin-top:2vh;display:flex;flex-direction:column;align-items:center;gap:1vh;padding:1.2vh;border:2px solid rgba(255,255,255,.2);border-radius:18px;background:transparent;color:var(--muted);font-weight:700;font-size:2vh}
-#qr-mini:hover{border-color:var(--gold);color:var(--gold)}
-#qr-mini-svg{display:block;width:22vh;height:22vh;background:var(--white);border-radius:12px;overflow:hidden}
-#qr-mini-svg svg{display:block;width:100%;height:100%}
-#qr-mini-svg .qr-bg,#qr-mini-svg .qr-mid-ring{fill:#fff}#qr-mini-svg .qr-fg{fill:#000}#qr-mini-svg .qr-mark-bg{fill:var(--forest)}#qr-mini-svg .qr-mark-wave{stroke:var(--gold)}
+#qr-mini{margin-top:2vh}
+.qr-box{display:flex;flex-direction:column;align-items:center;gap:1vh;padding:1.2vh;border:2px solid rgba(255,255,255,.2);border-radius:18px;background:transparent;color:var(--muted);font-weight:700;font-size:2vh}
+.qr-box:hover{border-color:var(--gold);color:var(--gold)}
+.qr-svg{display:block;width:22vh;height:22vh;background:var(--white);border-radius:12px;overflow:hidden}
+.qr-svg svg{display:block;width:100%;height:100%}
+.qr-svg .qr-bg,.qr-svg .qr-mid-ring{fill:#fff}.qr-svg .qr-fg{fill:#000}.qr-svg .qr-mark-bg{fill:var(--forest)}.qr-svg .qr-mark-wave{stroke:var(--gold)}
+#qr-intro{margin-left:2vw;flex-shrink:0;opacity:0;animation:up .7s ease 2.8s forwards}
+#qr-intro .qr-svg{width:17vh;height:17vh}
+.qr-box.empty{visibility:hidden}
 .tool-btn{border:2px solid rgba(255,255,255,.35);background:transparent;color:var(--white);border-radius:14px;padding:1.2vh 1.4vw;font-weight:700;font-size:2.2vh;display:inline-flex;align-items:center;gap:.8vw}
 .tool-btn svg{width:3vh;height:3vh}
 .tool-btn:hover{border-color:var(--gold);color:var(--gold)}
@@ -187,6 +193,8 @@ button{font:inherit;cursor:pointer}
       stroke="#c9a84c" stroke-width="35" stroke-linecap="round"/>
     </svg>
     <div class="slogan"><div id="sl1"></div><div id="sl2"></div></div>
+    <!-- QR на встановлення — уже на старті (його віддає перше превʼю); дотик — великий QR -->
+    <button id="qr-intro" class="qr-box empty" type="button"><span class="qr-svg" id="qr-intro-svg"></span><span id="qr-lbl0"></span></button>
   </div>
   <div class="previews" id="previews"></div>
 </section>
@@ -202,7 +210,7 @@ button{font:inherit;cursor:pointer}
     <div class="side-lbl" id="lang-lbl"></div>
     <div class="langs" id="langs"></div>
     <!-- QR на встановлення — весь час; дотик — великий QR на весь екран (як фінал, з ✕) -->
-    <button id="qr-mini" type="button" hidden><span id="qr-mini-svg"></span><span id="qr-lbl"></span></button>
+    <button id="qr-mini" class="qr-box" type="button" hidden><span class="qr-svg" id="qr-mini-svg"></span><span id="qr-lbl"></span></button>
   </div>
 </section>
 
@@ -265,7 +273,7 @@ button{font:inherit;cursor:pointer}
     var x = TX[lang];
     document.documentElement.lang = lang;
     $('sl1').textContent = x.s1; $('sl2').textContent = x.s2;
- $('lang-lbl').textContent = x.lang; $('qr-lbl').textContent = x.qr;
+ $('lang-lbl').textContent = x.lang; $('qr-lbl').textContent = x.qr; $('qr-lbl0').textContent = x.qr;
   }
   function langButtons(box, onPick){
     box.textContent = '';
@@ -279,7 +287,8 @@ button{font:inherit;cursor:pointer}
   LANGS.forEach(function(l){
     var f = document.createElement('figure');
     f.innerHTML = '<div class="phone"><iframe tabindex="-1" aria-hidden="true"></iframe></div>';
-    f.querySelector('iframe').src = '/?demo=1&stage=preview&ui=' + l + '&course=Deutsch-A1&seed=' + seed;
+    f.querySelector('iframe').src = '/?demo=1&stage=preview&ui=' + l + '&course=Deutsch-A1&seed=' + seed +
+      (l === LANGS[0] ? '&qr=1' + tags : '');   // перше превʼю віддає QR (з мітками презентації)
     var b = langBtn(l, start); b.classList.remove('on'); f.appendChild(b);
     $('previews').appendChild(f);
   });
@@ -291,7 +300,7 @@ button{font:inherit;cursor:pointer}
       var k = w / 390;
       fr.style.height = (h / k) + 'px';
       fr.style.transform = 'scale(' + k + ')';
-      fr.style.borderRadius = (34 / k) + 'px';
+      fr.style.borderRadius = ((parseFloat(cs.borderTopLeftRadius) - parseFloat(cs.paddingLeft)) / k) + 'px';   // той самий концентричний радіус, до масштабу
     });
   }
   fitPreviews();
@@ -313,12 +322,30 @@ button{font:inherit;cursor:pointer}
     post({ type: 'lang', lang: l });
   }
   $('qr-mini').onclick = function(){ post({ type: 'qr' }); };
+  // На старті застосунку ще немає — великий QR показує сама сцена (слоган і «Встановити MOVA» мовою сцени)
+  var qrSvg = '';
+  $('qr-intro').onclick = function(){
+    if(!qrSvg) return;
+    var x = TX[lang];
+    $('fqr').innerHTML = qrSvg;
+    var sl = $('fsl'); sl.textContent = '';
+    [x.s1, x.s2].forEach(function(t){ var d = document.createElement('div'); d.textContent = t; sl.appendChild(d); });
+    $('ft').textContent = x.qr; $('fb').textContent = '';
+    $('again').hidden = true; $('fclose').hidden = false;
+    var fin = $('final'); fin.hidden = false; fin.classList.remove('in'); void fin.offsetWidth; fin.classList.add('in');
+  };
 
   // Повідомлення із застосунку в рамці: назва вправи й фінал (лише від головного телефона, той самий сайт)
   window.addEventListener('message', function(e){
-    if(e.origin !== location.origin || e.source !== app.contentWindow || !e.data || !e.data.mova) return;
+    if(e.origin !== location.origin || !e.data || !e.data.mova) return;
     var d = e.data;
+    if(e.source !== app.contentWindow){
+      // від превʼю — лише QR для стартового екрана
+      if(d.type === 'qrsvg' && typeof d.qr === 'string' && !qrSvg){ qrSvg = d.qr; $('qr-intro-svg').innerHTML = d.qr; $('qr-intro').classList.remove('empty'); }
+      return;
+    }
     if(d.type === 'qrsvg'){
+      if(typeof d.qr === 'string') qrSvg = d.qr;
       $('qr-mini-svg').innerHTML = typeof d.qr === 'string' ? d.qr : '';   // SVG QR, згенерований застосунком
       $('qr-mini').hidden = false;
     } else if(d.type === 'step'){
@@ -333,7 +360,7 @@ button{font:inherit;cursor:pointer}
       var sl = $('fsl'); sl.textContent = '';
       (d.slogan || []).forEach(function(s){ var x = document.createElement('div'); x.textContent = s; sl.appendChild(x); });
       $('ft').textContent = d.t || ''; $('fb').textContent = d.b || ''; $('again').textContent = d.again || '';
-      $('fclose').hidden = !d.mid;
+      $('fclose').hidden = !d.mid; $('again').hidden = false;
       var fin = $('final'); fin.hidden = false; fin.classList.remove('in'); void fin.offsetWidth; fin.classList.add('in');
     }
   });
