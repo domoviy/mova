@@ -25,7 +25,7 @@
   ?lang=uk|ru|en|de — мова текстів сцени на старті (інакше — мова браузера).
 -->
 <style>
-:root{--forest:#0d2b1a;--forest2:#143a24;--gold:#c9a84c;--white:#fff;--ink:#fff;--muted:rgba(255,255,255,.72)}
+:root{--forest:#0d2b1a;--forest2:#143a24;--gold:#c9a84c;--gold-deep:#b8873a;--white:#fff;--ink:#fff;--muted:rgba(255,255,255,.72)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--forest);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
 button{font:inherit;cursor:pointer}
@@ -57,14 +57,17 @@ button{font:inherit;cursor:pointer}
 .previews iframe{pointer-events:none;width:390px;transform-origin:0 0}
 .previews .lang-btn{width:100%;justify-content:center;opacity:0;animation:up .7s ease 3.3s forwards}   /* кнопка мови завширшки з телефон */
 .lang-btn{display:flex;align-items:center;gap:.8vw;border:2px solid var(--gold);background:transparent;color:var(--white);border-radius:14px;padding:1.2vh 1.6vw;font-weight:700;font-size:2.4vh}
-.lang-btn:hover,.lang-btn.on{background:var(--gold);color:var(--forest)}
+/* обрана мова — золото основних кнопок застосунку (.mbtn-game: градієнт --gold → --gold-deep) */
+.lang-btn:hover,.lang-btn.on{background:linear-gradient(135deg,var(--gold),var(--gold-deep));border-color:transparent;color:var(--forest)}
 .lang-btn .flag{height:2.4vh;width:3.6vh;flex-shrink:0;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
 /* 2. урок */
 #main{position:fixed;inset:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:3vw;padding:3vh 3vw}
 #main .phone{--ph:94vh}
 .side{height:100%;display:flex;flex-direction:column;justify-content:center;gap:3vh}
 .side.left{align-items:flex-end;text-align:right}
-.side.right{align-items:flex-start}
+/* праворуч: мови — угорі (на рівні верху телефона), під ними великий квадратний QR до низу телефона; усе однієї ширини */
+.side.right{--qrw:min(44vh,21vw);align-items:flex-start;justify-content:flex-start;gap:1.4vh}
+.side.right > *{width:calc(var(--qrw) + 2.4vh + 4px)}
 .side .logo{position:absolute;top:3vh;left:3vw;height:18vh;width:18vh}
 #cap{display:flex;flex-direction:column;align-items:flex-end;gap:2vh;max-width:30vw}
 #cap-ico{width:9vh;height:9vh;color:var(--gold)}
@@ -73,8 +76,10 @@ button{font:inherit;cursor:pointer}
 #cap.flash{animation:up .5s ease}
 .side-lbl{font-weight:700;font-size:2.2vh;color:var(--muted)}
 .langs{display:flex;flex-direction:column;gap:1.4vh}
-.langs .lang-btn{min-width:15vw;text-align:left}
-#qr-mini{margin-top:2vh}
+.langs .lang-btn{width:100%;text-align:left}
+#qr-mini{margin-top:auto}
+#qr-mini .qr-svg{width:var(--qrw);height:var(--qrw)}
+#qr-mini #qr-lbl{font-size:2.4vh}
 .qr-box{display:flex;flex-direction:column;align-items:center;gap:1vh;padding:1.2vh;border:2px solid rgba(255,255,255,.2);border-radius:18px;background:transparent;color:var(--muted);font-weight:700;font-size:2vh}
 .qr-box:hover{border-color:var(--gold);color:var(--gold)}
 .qr-svg{display:block;width:22vh;height:22vh;background:var(--white);border-radius:12px;overflow:hidden}
