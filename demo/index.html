@@ -50,7 +50,9 @@ button{font:inherit;cursor:pointer}
 .previews{display:flex;gap:3vw;opacity:0;animation:up .9s ease 2.8s forwards}
 .previews figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:1.2vh}
 .previews .phone{height:50vh}
-.previews iframe{pointer-events:none}
+.previews .phone{overflow:hidden}
+/* превʼю: застосунок у розмірі справжнього телефона (390 px), зменшений цілком — як знімок екрана */
+.previews iframe{pointer-events:none;width:390px;transform-origin:0 0}
 .previews figcaption{font-weight:700;font-size:2.4vh;color:var(--muted)}
 .start{display:flex;align-items:center;gap:1.2vw;flex-wrap:wrap;justify-content:center;opacity:0;animation:up .7s ease 3.3s forwards}
 #start-btns{display:flex;gap:1.2vw;flex-wrap:wrap;justify-content:center}
@@ -274,6 +276,19 @@ button{font:inherit;cursor:pointer}
     f.querySelector('figcaption').textContent = NAMES[l];
     $('previews').appendChild(f);
   });
+  function fitPreviews(){
+    Array.prototype.forEach.call(document.querySelectorAll('#previews iframe'), function(fr){
+      var box = fr.parentNode, cs = getComputedStyle(box);
+      var w = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var h = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      var k = w / 390;
+      fr.style.height = (h / k) + 'px';
+      fr.style.transform = 'scale(' + k + ')';
+      fr.style.borderRadius = (34 / k) + 'px';
+    });
+  }
+  fitPreviews();
+  window.addEventListener('resize', fitPreviews);
   texts();
   langButtons($('start-btns'), start);
 
