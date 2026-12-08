@@ -53,12 +53,10 @@ button{font:inherit;cursor:pointer}
 .previews .phone{overflow:hidden}
 /* превʼю: застосунок у розмірі справжнього телефона (390 px), зменшений цілком — як знімок екрана */
 .previews iframe{pointer-events:none;width:390px;transform-origin:0 0}
-.previews figcaption{font-weight:700;font-size:2.4vh;color:var(--muted)}
-.start{display:flex;align-items:center;gap:1.2vw;flex-wrap:wrap;justify-content:center;opacity:0;animation:up .7s ease 3.3s forwards}
-#start-btns{display:flex;gap:1.2vw;flex-wrap:wrap;justify-content:center}
-.start-lbl{font-weight:700;font-size:2.4vh;color:var(--muted);margin-right:.5vw}
-.lang-btn{border:2px solid var(--gold);background:transparent;color:var(--white);border-radius:14px;padding:1.2vh 1.6vw;font-weight:700;font-size:2.4vh}
+.previews .lang-btn{width:100%;justify-content:center;opacity:0;animation:up .7s ease 3.3s forwards}   /* кнопка мови завширшки з телефон */
+.lang-btn{display:flex;align-items:center;gap:.8vw;border:2px solid var(--gold);background:transparent;color:var(--white);border-radius:14px;padding:1.2vh 1.6vw;font-weight:700;font-size:2.4vh}
 .lang-btn:hover,.lang-btn.on{background:var(--gold);color:var(--forest)}
+.lang-btn .flag{height:2.4vh;width:3.6vh;flex-shrink:0;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
 /* 2. урок */
 #main{position:fixed;inset:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:3vw;padding:3vh 3vw}
 #main .phone{height:94vh}
@@ -191,7 +189,6 @@ button{font:inherit;cursor:pointer}
     <div class="slogan"><div id="sl1"></div><div id="sl2"></div></div>
   </div>
   <div class="previews" id="previews"></div>
-  <div class="start"><span class="start-lbl" id="start-lbl"></span><span id="start-btns"></span></div>
 </section>
 
 <!-- 2. УРОК -->
@@ -226,7 +223,22 @@ button{font:inherit;cursor:pointer}
 <script>
 (function(){
   if(innerWidth < 900 || innerWidth < innerHeight * 1.2) return;   // перенаправлено вище
-  var LANGS = ['uk', 'ru', 'en', 'de'];
+  var LANGS = ['uk', 'en', 'de', 'ru'];
+  // Прапорці 3:2 для кнопок мов (англійська — Велика Британія, спрощено)
+  var FLAGS = {
+    uk: '<rect width="30" height="10" fill="#0057b7"/><rect y="10" width="30" height="10" fill="#ffd700"/>',
+    en: '<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#c8102e" stroke-width="3.4"/>',
+    de: '<rect width="30" height="6.67" fill="#000"/><rect y="6.67" width="30" height="6.67" fill="#dd0000"/><rect y="13.33" width="30" height="6.67" fill="#ffce00"/>',
+    ru: '<rect width="30" height="6.67" fill="#fff"/><rect y="6.67" width="30" height="6.67" fill="#0039a6"/><rect y="13.33" width="30" height="6.67" fill="#d52b1e"/>'
+  };
+  function langBtn(l, onPick){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'lang-btn' + (l === lang ? ' on' : ''); b.dataset.l = l;
+    b.innerHTML = '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">' + FLAGS[l] + '</svg><span></span>';
+    b.lastChild.textContent = NAMES[l];
+    b.onclick = function(){ onPick(l); };
+    return b;
+  }
   var NAMES = { uk: 'Українська', ru: 'Русский', en: 'English', de: 'Deutsch' };
   // Тексти самої сцени (усе інше — із застосунку, поточною мовою)
   var TX = {
@@ -253,27 +265,22 @@ button{font:inherit;cursor:pointer}
     var x = TX[lang];
     document.documentElement.lang = lang;
     $('sl1').textContent = x.s1; $('sl2').textContent = x.s2;
-    $('start-lbl').textContent = x.start; $('lang-lbl').textContent = x.lang; $('qr-lbl').textContent = x.qr;
+ $('lang-lbl').textContent = x.lang; $('qr-lbl').textContent = x.qr;
   }
   function langButtons(box, onPick){
     box.textContent = '';
-    LANGS.forEach(function(l){
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'lang-btn' + (l === lang ? ' on' : ''); b.dataset.l = l;
-      b.textContent = NAMES[l];
-      b.onclick = function(){ onPick(l); };
-      box.appendChild(b);
-    });
+    LANGS.forEach(function(l){ box.appendChild(langBtn(l, onPick)); });
   }
   function markLang(){ Array.prototype.forEach.call(document.querySelectorAll('#langs .lang-btn'), function(b){ b.classList.toggle('on', b.dataset.l === lang); }); }
 
-  // 1. Старт: три телефони — той самий екран (перша картка демо-уроку A1) трьома мовами
+  // 1. Старт: чотири телефони — той самий екран (перша картка демо-уроку A1) чотирма мовами;
+  //    під кожним — кнопка його мови завширшки з телефон: вона ж запускає демо цією мовою
   var seed = Math.floor(Math.random() * 1e6);
-  ['uk', 'ru', 'en'].forEach(function(l){
+  LANGS.forEach(function(l){
     var f = document.createElement('figure');
-    f.innerHTML = '<div class="phone"><iframe tabindex="-1" aria-hidden="true"></iframe></div><figcaption></figcaption>';
+    f.innerHTML = '<div class="phone"><iframe tabindex="-1" aria-hidden="true"></iframe></div>';
     f.querySelector('iframe').src = '/?demo=1&stage=preview&ui=' + l + '&course=Deutsch-A1&seed=' + seed;
-    f.querySelector('figcaption').textContent = NAMES[l];
+    var b = langBtn(l, start); b.classList.remove('on'); f.appendChild(b);
     $('previews').appendChild(f);
   });
   function fitPreviews(){
@@ -290,7 +297,6 @@ button{font:inherit;cursor:pointer}
   fitPreviews();
   window.addEventListener('resize', fitPreviews);
   texts();
-  langButtons($('start-btns'), start);
 
   // 2. Урок
   function start(l){
