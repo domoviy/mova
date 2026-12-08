@@ -264,6 +264,9 @@ button{font:inherit;cursor:pointer}
   var lang = qs.get('lang');
   if(LANGS.indexOf(lang) < 0){ lang = String(navigator.language || 'uk').slice(0, 2); if(LANGS.indexOf(lang) < 0) lang = 'uk'; }
   var tags = window._demoTags ? '&' + window._demoTags : '';
+  // Щоразу нова адреса застосунку в телефонах: браузер не візьме старий index.html зі свого кешу
+  // (сервер дозволяє тримати копію до 10 хв) — на презентації завжди свіжа версія
+  var fresh = '&t=' + Date.now().toString(36);
   var $ = function(id){ return document.getElementById(id); };
   var LOGO = '<path pathLength="1" d="M 50,385 L 194,212 C 231,252 277,296 297,280 S 355,152 370,168 C 388,200 424,272 441,258 C 460,228 577,90 658,76"/>' +
     '<path pathLength="1" d="M 50,660 L 50,460 L 99,560 L 148,460 L 148,660"/>' +
@@ -292,7 +295,7 @@ button{font:inherit;cursor:pointer}
   LANGS.forEach(function(l){
     var f = document.createElement('figure');
     f.innerHTML = '<div class="phone"><iframe tabindex="-1" aria-hidden="true"></iframe></div>';
-    f.querySelector('iframe').src = '/?demo=1&stage=preview&ui=' + l + '&course=Deutsch-A1&seed=' + seed +
+    f.querySelector('iframe').src = '/?demo=1&stage=preview&ui=' + l + '&course=Deutsch-A1&seed=' + seed + fresh +
       (l === LANGS[0] ? '&qr=1' + tags : '');   // перше превʼю віддає QR (з мітками презентації)
     var b = langBtn(l, start); b.classList.remove('on'); f.appendChild(b);
     $('previews').appendChild(f);
@@ -318,7 +321,7 @@ button{font:inherit;cursor:pointer}
     $('previews').textContent = '';   // превʼю більше не потрібні — звільняємо пам'ять
     $('intro').hidden = true; $('main').hidden = false;
     langButtons($('langs'), switchLang);
-    app.src = '/?demo=1&stage=1&ui=' + l + tags;
+    app.src = '/?demo=1&stage=1&ui=' + l + tags + fresh;
   }
   function post(msg){ try{ msg.mova = 1; app.contentWindow.postMessage(msg, location.origin); }catch(e){} }
   function switchLang(l){
