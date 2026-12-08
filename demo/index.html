@@ -1,1 +1,262 @@
+<!doctype html>
+<html lang="uk" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d2b1a">
+<meta name="robots" content="noindex">
+<title>MOVA — демо</title>
+<link rel="icon" href="/icon-192.png">
+<!--
+  mova.now/demo — демонстрація MOVA в школі чи на курсах (проектор, чужий комп'ютер).
 
+  Широкий екран (проектор, ноутбук) — «сцена»:
+    1. Старт: логотип і слоган на весь екран, під ними три телефони — той самий екран уроку
+       українською, російською й англійською (без звуку). Кнопки мов — почати демо цією мовою.
+    2. Урок: телефон по центру (справжній застосунок у рамці), ліворуч — назва поточної вправи
+       великими літерами, праворуч — перемикач мови (вправа одразу показується новою мовою) і QR.
+    3. Фінал: QR на встановлення на всю ширину, «Ще раз» — знову вибір курсу.
+  Вузький / вертикальний екран (телефон, планшет) — одразу застосунок у демо-режимі, без рамки.
+
+  У рамках — ТОЙ САМИЙ застосунок: mova.now/?demo=1&stage=… — тож уроки й вправи завжди актуальні
+  (окремої копії index.html немає). Мітки utm_campaign / utm_content / ref з посилання йдуть у QR,
+  напр. mova.now/demo?utm_campaign=vhs-muenchen&ref=p-olena. Що вміє демо-режим — коментар
+  «ДЕМО-РЕЖИМ» на початку index_full.html; обмін повідомленнями — «СЦЕНА» там само.
+  ?lang=uk|ru|en|de — мова текстів сцени на старті (інакше — мова браузера).
+-->
+<style>
+:root{--forest:#0d2b1a;--forest2:#143a24;--gold:#c9a84c;--white:#fff;--ink:#fff;--muted:rgba(255,255,255,.72)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--forest);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.logo path,.logo line{fill:none;stroke:var(--gold);stroke-width:35;stroke-linecap:round;stroke-linejoin:round}
+/* телефон: рамка 9:16 і застосунок усередині */
+.phone{aspect-ratio:9/16;background:#050806;border-radius:clamp(22px,3.2vh,44px);padding:clamp(6px,1vh,12px);
+  box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.08)}
+.phone iframe{display:block;width:100%;height:100%;border:0;border-radius:clamp(16px,2.4vh,34px);background:#f7f3ea}
+/* 1. старт */
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;padding:2vh 3vw}
+.intro-head{display:flex;align-items:center;gap:2.5vw}
+.intro-head .logo{height:14vh;width:14vh}
+.logo.draw path,.logo.draw line{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.4s ease forwards}
+.logo.draw path:nth-child(2){animation-delay:.35s}.logo.draw path:nth-child(3){animation-delay:.5s}
+.logo.draw path:nth-child(4){animation-delay:.65s}.logo.draw path:nth-child(5){animation-delay:.8s}.logo.draw line{animation-delay:.95s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.slogan{font-weight:800;font-size:5vh;line-height:1.2}
+.slogan div{opacity:0;transform:translateY(10px);animation:up .7s ease forwards}
+.slogan div:first-child{animation-delay:1.1s;color:var(--gold)}.slogan div:last-child{animation-delay:1.5s}
+@keyframes up{to{opacity:1;transform:none}}
+.previews{display:flex;gap:3vw;opacity:0;animation:up .9s ease 2.1s forwards}
+.previews figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:1.2vh}
+.previews .phone{height:56vh}
+.previews iframe{pointer-events:none}
+.previews figcaption{font-weight:700;font-size:2.4vh;color:var(--muted)}
+.start{display:flex;align-items:center;gap:1vw;flex-wrap:wrap;justify-content:center;opacity:0;animation:up .7s ease 2.6s forwards}
+.start-lbl{font-weight:700;font-size:2.4vh;color:var(--muted);margin-right:.5vw}
+.lang-btn{border:2px solid var(--gold);background:transparent;color:var(--white);border-radius:14px;padding:1.2vh 1.6vw;font-weight:700;font-size:2.4vh}
+.lang-btn:hover,.lang-btn.on{background:var(--gold);color:var(--forest)}
+/* 2. урок */
+#main{position:fixed;inset:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:3vw;padding:3vh 3vw}
+#main .phone{height:94vh}
+.side{height:100%;display:flex;flex-direction:column;justify-content:center;gap:3vh}
+.side.left{align-items:flex-end;text-align:right}
+.side.right{align-items:flex-start}
+.side .logo{position:absolute;top:3vh;left:3vw;height:9vh;width:9vh}
+#cap{display:flex;flex-direction:column;align-items:flex-end;gap:2vh;max-width:30vw}
+#cap-ico{width:9vh;height:9vh;color:var(--gold)}
+#cap-ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}   /* як .mi у застосунку */
+#cap-txt{font-weight:800;font-size:5.6vh;line-height:1.15}
+#cap.flash{animation:up .5s ease}
+.side-lbl{font-weight:700;font-size:2.2vh;color:var(--muted)}
+.langs{display:flex;flex-direction:column;gap:1.4vh}
+.langs .lang-btn{min-width:15vw;text-align:left}
+.tool-btn{border:2px solid rgba(255,255,255,.35);background:transparent;color:var(--white);border-radius:14px;padding:1.2vh 1.4vw;font-weight:700;font-size:2.2vh;display:inline-flex;align-items:center;gap:.8vw}
+.tool-btn svg{width:3vh;height:3vh}
+.tool-btn:hover{border-color:var(--gold);color:var(--gold)}
+#fs-btn{position:fixed;top:2vh;right:2vw;z-index:5}
+/* 3. фінал */
+#final{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;gap:6vw;padding:4vh 6vw;background:var(--forest)}
+#fqr{height:78vh;aspect-ratio:1;background:var(--white);border-radius:24px;overflow:hidden;flex-shrink:0}
+#fqr svg{display:block;width:100%;height:100%}
+#fqr .qr-bg,#fqr .qr-mid-ring{fill:#fff}#fqr .qr-fg{fill:#000}#fqr .qr-mark-bg{fill:var(--forest)}#fqr .qr-mark-wave{stroke:var(--gold)}
+.ftxt{display:flex;flex-direction:column;gap:3vh;max-width:40vw}
+#fsl{font-weight:800;font-size:5.6vh;line-height:1.2}
+#fsl div:first-child{color:var(--gold)}
+#ft{font-weight:800;font-size:4.4vh}
+#fb{font-size:3vh;color:var(--muted);line-height:1.45;white-space:pre-line}
+#again{align-self:flex-start;border:0;background:var(--gold);color:var(--forest);border-radius:16px;padding:1.8vh 2.6vw;font-weight:800;font-size:3vh}
+#fclose{position:fixed;top:3vh;right:3vw;border:0;background:transparent;color:var(--muted);width:6vh;height:6vh;padding:0}
+#fclose svg{width:100%;height:100%}
+#final.in > *{animation:up .6s ease both}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  // Вузький або вертикальний екран — одразу застосунок у демо-режимі, без сцени
+  var KEYS = ['utm_campaign', 'utm_content', 'ref'], tags = [];
+  var sp = new URLSearchParams(location.search);
+  KEYS.forEach(function(k){
+    var v = String(sp.get(k) || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 60);
+    if(v) tags.push(k + '=' + v);
+  });
+  window._demoTags = tags.join('&');
+  if(innerWidth < 900 || innerWidth < innerHeight * 1.2){
+    location.replace('/?demo=1' + (tags.length ? '&' + window._demoTags : ''));
+  }
+})();
+</script>
+
+<!-- Логотип MOVA (той самий, що на екрані вибору мови) — лінії вставляє скрипт нижче (LOGO) -->
+
+<button id="fs-btn" class="tool-btn" type="button" aria-label="Fullscreen" title="Fullscreen">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+</button>
+
+<!-- 1. СТАРТ -->
+<section id="intro">
+  <div class="intro-head">
+    <svg class="logo draw" viewBox="0 0 700 700" aria-label="MOVA"></svg>
+    <div class="slogan"><div id="sl1"></div><div id="sl2"></div></div>
+  </div>
+  <div class="previews" id="previews"></div>
+  <div class="start"><span class="start-lbl" id="start-lbl"></span><span id="start-btns"></span></div>
+</section>
+
+<!-- 2. УРОК -->
+<section id="main" hidden>
+  <div class="side left">
+    <svg class="logo" viewBox="0 0 700 700" aria-label="MOVA"></svg>
+    <div id="cap" hidden><span id="cap-ico"></span><span id="cap-txt"></span></div>
+  </div>
+  <div class="phone"><iframe id="app" title="MOVA" allow="autoplay; microphone; fullscreen"></iframe></div>
+  <div class="side right">
+    <div class="side-lbl" id="lang-lbl"></div>
+    <div class="langs" id="langs"></div>
+    <button id="qr-btn" class="tool-btn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>
+      <span id="qr-lbl"></span>
+    </button>
+  </div>
+</section>
+
+<!-- 3. ФІНАЛ -->
+<section id="final" hidden>
+  <div id="fqr"></div>
+  <div class="ftxt">
+    <div id="fsl"></div>
+    <div id="ft"></div>
+    <div id="fb"></div>
+    <button id="again" type="button"></button>
+  </div>
+  <button id="fclose" type="button" aria-label="×" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+</section>
+
+<script>
+(function(){
+  if(innerWidth < 900 || innerWidth < innerHeight * 1.2) return;   // перенаправлено вище
+  var LANGS = ['uk', 'ru', 'en', 'de'];
+  var NAMES = { uk: 'Українська', ru: 'Русский', en: 'English', de: 'Deutsch' };
+  // Тексти самої сцени (усе інше — із застосунку, поточною мовою)
+  var TX = {
+    uk: { s1: 'Вчимося граючи.', s2: 'Говоримо по-справжньому.', start: 'Почнімо демо:', lang: 'Мова', qr: 'QR-код' },
+    ru: { s1: 'Учимся играя.',   s2: 'Говорим по-настоящему.',   start: 'Начнём демо:', lang: 'Язык', qr: 'QR-код' },
+    en: { s1: 'Learn by playing.', s2: 'Speak for real.',         start: 'Start the demo:', lang: 'Language', qr: 'QR code' },
+    de: { s1: 'Spielend lernen.', s2: 'Wirklich sprechen.',       start: 'Demo starten:', lang: 'Sprache', qr: 'QR-Code' },
+  };
+  var qs = new URLSearchParams(location.search);
+  var lang = qs.get('lang');
+  if(LANGS.indexOf(lang) < 0){ lang = String(navigator.language || 'uk').slice(0, 2); if(LANGS.indexOf(lang) < 0) lang = 'uk'; }
+  var tags = window._demoTags ? '&' + window._demoTags : '';
+  var $ = function(id){ return document.getElementById(id); };
+  var LOGO = '<path pathLength="1" d="M 50,385 L 194,212 C 231,252 277,296 297,280 S 355,152 370,168 C 388,200 424,272 441,258 C 460,228 577,90 658,76"/>' +
+    '<path pathLength="1" d="M 50,660 L 50,460 L 99,560 L 148,460 L 148,660"/>' +
+    '<path pathLength="1" d="M 297,477.5 A 59.5,82.5 0 0 1 356.5,560 A 59.5,82.5 0 0 1 297,642.5 A 59.5,82.5 0 0 1 237.5,560 A 59.5,82.5 0 0 1 297,477.5"/>' +
+    '<path pathLength="1" d="M 421.5,460 L 470.5,660 L 519.5,460"/>' +
+    '<path pathLength="1" d="M 560,660 L 609,460 L 658,660"/>' +
+    '<line pathLength="1" x1="580.8" y1="575" x2="637.2" y2="575"/>';
+  Array.prototype.forEach.call(document.querySelectorAll('svg.logo'), function(g){ g.innerHTML = LOGO; });
+  var app = $('app');
+
+  function texts(){
+    var x = TX[lang];
+    document.documentElement.lang = lang;
+    $('sl1').textContent = x.s1; $('sl2').textContent = x.s2;
+    $('start-lbl').textContent = x.start; $('lang-lbl').textContent = x.lang; $('qr-lbl').textContent = x.qr;
+  }
+  function langButtons(box, onPick){
+    box.textContent = '';
+    LANGS.forEach(function(l){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'lang-btn' + (l === lang ? ' on' : ''); b.dataset.l = l;
+      b.textContent = NAMES[l];
+      b.onclick = function(){ onPick(l); };
+      box.appendChild(b);
+    });
+  }
+  function markLang(){ Array.prototype.forEach.call(document.querySelectorAll('#langs .lang-btn'), function(b){ b.classList.toggle('on', b.dataset.l === lang); }); }
+
+  // 1. Старт: три телефони — той самий екран (перша картка демо-уроку A1) трьома мовами
+  var seed = Math.floor(Math.random() * 1e6);
+  ['uk', 'ru', 'en'].forEach(function(l){
+    var f = document.createElement('figure');
+    f.innerHTML = '<div class="phone"><iframe tabindex="-1" aria-hidden="true"></iframe></div><figcaption></figcaption>';
+    f.querySelector('iframe').src = '/?demo=1&stage=preview&ui=' + l + '&course=Deutsch-A1&seed=' + seed;
+    f.querySelector('figcaption').textContent = NAMES[l];
+    $('previews').appendChild(f);
+  });
+  texts();
+  langButtons($('start-btns'), start);
+
+  // 2. Урок
+  function start(l){
+    lang = l; texts();
+    $('previews').textContent = '';   // превʼю більше не потрібні — звільняємо пам'ять
+    $('intro').hidden = true; $('main').hidden = false;
+    langButtons($('langs'), switchLang);
+    app.src = '/?demo=1&stage=1&ui=' + l + tags;
+  }
+  function post(msg){ try{ msg.mova = 1; app.contentWindow.postMessage(msg, location.origin); }catch(e){} }
+  function switchLang(l){
+    if(l === lang) return;
+    lang = l; texts(); markLang();
+    post({ type: 'lang', lang: l });
+  }
+  $('qr-btn').onclick = function(){ post({ type: 'qr' }); };
+
+  // Повідомлення із застосунку в рамці: назва вправи й фінал (лише від головного телефона, той самий сайт)
+  window.addEventListener('message', function(e){
+    if(e.origin !== location.origin || e.source !== app.contentWindow || !e.data || !e.data.mova) return;
+    var d = e.data;
+    if(d.type === 'step'){
+      var cap = $('cap');
+      if(!d.text){ cap.hidden = true; return; }
+      if($('cap-txt').textContent !== d.text){ cap.classList.remove('flash'); void cap.offsetWidth; cap.classList.add('flash'); }
+      $('cap-txt').textContent = d.text;
+      $('cap-ico').innerHTML = typeof d.icon === 'string' ? d.icon : '';   // іконка MOVA_ICONS із застосунку
+      cap.hidden = false;
+    } else if(d.type === 'final'){
+      $('fqr').innerHTML = typeof d.qr === 'string' ? d.qr : '';          // SVG QR, згенерований застосунком
+      var sl = $('fsl'); sl.textContent = '';
+      (d.slogan || []).forEach(function(s){ var x = document.createElement('div'); x.textContent = s; sl.appendChild(x); });
+      $('ft').textContent = d.t || ''; $('fb').textContent = d.b || ''; $('again').textContent = d.again || '';
+      $('fclose').hidden = !d.mid;
+      var fin = $('final'); fin.hidden = false; fin.classList.remove('in'); void fin.offsetWidth; fin.classList.add('in');
+    }
+  });
+  // 3. Фінал
+  $('again').onclick = function(){ $('final').hidden = true; post({ type: 'again' }); };
+  $('fclose').onclick = function(){ $('final').hidden = true; };
+
+  // На весь екран (проектор)
+  $('fs-btn').onclick = function(){
+    if(document.fullscreenElement){ document.exitFullscreen && document.exitFullscreen(); }
+    else if(document.documentElement.requestFullscreen){ document.documentElement.requestFullscreen().catch(function(){}); }
+  };
+})();
+</script>
+</body>
+</html>
