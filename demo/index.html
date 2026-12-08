@@ -53,6 +53,8 @@ button{font:inherit;cursor:pointer}
 .previews{display:flex;gap:3vw;opacity:0;animation:up .9s ease 2.8s forwards}
 .previews figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:1.2vh}
 .previews .phone{overflow:hidden}
+.previews iframe{transition:opacity .5s ease}
+.previews iframe.pv-wait{opacity:0}   /* поки у превʼю немає вправи */
 /* превʼю: застосунок у розмірі справжнього телефона (390 px), зменшений цілком — як знімок екрана */
 .previews iframe{pointer-events:none;width:390px;transform-origin:0 0}
 .previews .lang-btn{width:100%;justify-content:center;opacity:0;animation:up .7s ease 3.3s forwards}   /* кнопка мови завширшки з телефон */
@@ -264,9 +266,10 @@ button{font:inherit;cursor:pointer}
   var lang = qs.get('lang');
   if(LANGS.indexOf(lang) < 0){ lang = String(navigator.language || 'uk').slice(0, 2); if(LANGS.indexOf(lang) < 0) lang = 'uk'; }
   var tags = window._demoTags ? '&' + window._demoTags : '';
-  // Щоразу нова адреса застосунку в телефонах: браузер не візьме старий index.html зі свого кешу
-  // (сервер дозволяє тримати копію до 10 хв) — на презентації завжди свіжа версія
-  var fresh = '&t=' + Date.now().toString(36);
+  // Одна адреса застосунку на всі телефони цього показу (свої параметри — після #, їх переносить сам
+  // застосунок): index.html вантажиться один раз, решта телефонів бере його з кешу браузера.
+  // t= — нова на кожне відкриття сцени: старої копії index.html з кешу не буде (сервер дозволяє до 10 хв).
+  var APP_URL = '/?demo=1&t=' + Date.now().toString(36) + '#';
   var $ = function(id){ return document.getElementById(id); };
   var LOGO = '<path pathLength="1" d="M 50,385 L 194,212 C 231,252 277,296 297,280 S 355,152 370,168 C 388,200 424,272 441,258 C 460,228 577,90 658,76"/>' +
     '<path pathLength="1" d="M 50,660 L 50,460 L 99,560 L 148,460 L 148,660"/>' +
@@ -292,14 +295,33 @@ button{font:inherit;cursor:pointer}
   // 1. Старт: чотири телефони — той самий екран (перша картка демо-уроку A1) чотирма мовами;
   //    під кожним — кнопка його мови завширшки з телефон: вона ж запускає демо цією мовою
   var seed = Math.floor(Math.random() * 1e6);
-  LANGS.forEach(function(l){
+  // Телефони вантажаться по черзі: наступний — коли попередній показав вправу (повідомлення 'ready')
+  // або за 8 с. Поки вправи немає, телефон порожній (лише рамка), а не напівзавантажений.
+  var queue = [];
+  LANGS.forEach(function(l, n){
     var f = document.createElement('figure');
-    f.innerHTML = '<div class="phone"><iframe tabindex="-1" aria-hidden="true"></iframe></div>';
-    f.querySelector('iframe').src = '/?demo=1&stage=preview&ui=' + l + '&course=Deutsch-A1&seed=' + seed + fresh +
-      (l === LANGS[0] ? '&qr=1' + tags : '');   // перше превʼю віддає QR (з мітками презентації)
+    f.innerHTML = '<div class="phone"><iframe tabindex="-1" aria-hidden="true" class="pv-wait"></iframe></div>';
+    var fr = f.querySelector('iframe');
+    fr.dataset.src = APP_URL + 'stage=preview&ui=' + l + '&course=Deutsch-A1&seed=' + seed +
+      (n === 0 ? '&qr=1' + tags : '');   // перше превʼю віддає QR (з мітками презентації)
     var b = langBtn(l, start); b.classList.remove('on'); f.appendChild(b);
     $('previews').appendChild(f);
+    queue.push(fr);
   });
+  var pvTimer = null;
+  function loadNextPreview(){
+    clearTimeout(pvTimer);
+    var fr = queue.shift(); if(!fr) return;
+    fr.src = fr.dataset.src;
+    pvTimer = setTimeout(function(){ fr.classList.remove('pv-wait'); loadNextPreview(); }, 8000);
+  }
+  function previewReady(win){
+    var fr = Array.prototype.find.call(document.querySelectorAll('#previews iframe'), function(x){ return x.contentWindow === win; });
+    if(!fr || !fr.classList.contains('pv-wait')) return;
+    fr.classList.remove('pv-wait');
+    loadNextPreview();
+  }
+  loadNextPreview();
   function fitPreviews(){
     Array.prototype.forEach.call(document.querySelectorAll('#previews iframe'), function(fr){
       var box = fr.parentNode, cs = getComputedStyle(box);
@@ -321,7 +343,8 @@ button{font:inherit;cursor:pointer}
     $('previews').textContent = '';   // превʼю більше не потрібні — звільняємо пам'ять
     $('intro').hidden = true; $('main').hidden = false;
     langButtons($('langs'), switchLang);
-    app.src = '/?demo=1&stage=1&ui=' + l + tags + fresh;
+    clearTimeout(pvTimer); queue = [];
+    app.src = APP_URL + 'stage=1&ui=' + l + tags;
   }
   function post(msg){ try{ msg.mova = 1; app.contentWindow.postMessage(msg, location.origin); }catch(e){} }
   function switchLang(l){
@@ -349,6 +372,7 @@ button{font:inherit;cursor:pointer}
     var d = e.data;
     if(e.source !== app.contentWindow){
       // від превʼю — лише QR для стартового екрана
+      if(d.type === 'ready'){ previewReady(e.source); return; }
       if(d.type === 'qrsvg' && typeof d.qr === 'string' && !qrSvg){ qrSvg = d.qr; $('qr-intro-svg').innerHTML = d.qr; $('qr-intro').classList.remove('empty'); }
       return;
     }
