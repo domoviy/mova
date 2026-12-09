@@ -34,7 +34,7 @@ button{font:inherit;cursor:pointer}
 /* телефон: рамка 9:16 і застосунок усередині */
 /* рамка й радіус — у частках висоти телефона (--ph), а радіус екрана = радіус рамки − рамка:
    закруглення концентричні, і відступ від екрана до краю телефона однаковий і на прямих, і на кутах */
-.phone{--ph:50vh;--pad:calc(var(--ph) * .012);--r:calc(var(--ph) * .05);height:var(--ph);
+.phone{--ph:46vh;--pad:calc(var(--ph) * .012);--r:calc(var(--ph) * .05);height:var(--ph);
   aspect-ratio:9/16;background:#050806;border-radius:var(--r);padding:var(--pad);
   box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.08)}
 .phone iframe{display:block;width:100%;height:100%;border:0;border-radius:calc(var(--r) - var(--pad));background:#f7f3ea}
@@ -68,7 +68,7 @@ button{font:inherit;cursor:pointer}
 .side{height:100%;display:flex;flex-direction:column;justify-content:center;gap:3vh}
 .side.left{align-items:flex-end;text-align:right}
 /* праворуч: мови — угорі (на рівні верху телефона), під ними великий квадратний QR до низу телефона; усе однієї ширини */
-.side.right{--qrw:min(44vh,21vw);align-items:flex-start;justify-content:flex-start;gap:1.4vh}
+.side.right{--qrw:min(34vh,21vw);align-items:flex-start;justify-content:flex-start;gap:1.4vh}
 .side.right > *{width:calc(var(--qrw) + 2.4vh + 4px)}
 .side .logo{position:absolute;top:3vh;left:3vw;height:18vh;width:18vh}
 #cap{display:flex;flex-direction:column;align-items:flex-end;gap:2vh;max-width:30vw}
@@ -79,6 +79,14 @@ button{font:inherit;cursor:pointer}
 .side-lbl{font-weight:700;font-size:2.2vh;color:var(--muted)}
 .langs{display:flex;flex-direction:column;gap:1.4vh}
 .langs .lang-btn{width:100%;text-align:left}
+/* що показуємо: «Вправи» (демо-урок) / «Як користуватися» (тур по застосунку) */
+.modes{display:flex;flex-direction:column;gap:1.4vh;margin-bottom:1.4vh}
+.modes .lang-btn{width:100%;text-align:left}
+/* старт: той самий вибір — одразу під слоганом, до вибору мови */
+.intro-modes{display:flex;align-items:center;gap:1.4vw;opacity:0;animation:up .7s ease 3s forwards}
+.intro-modes .side-lbl{font-size:2.6vh}
+.intro-modes .lang-btn{font-size:2.8vh;padding:1.4vh 2vw}
+.intro-modes .lang-btn svg,.modes .lang-btn svg{height:2.6vh;width:2.6vh;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #qr-mini{margin-top:auto}
 #qr-mini .qr-svg{width:var(--qrw);height:var(--qrw)}
 #qr-mini #qr-lbl{font-size:2.4vh}
@@ -104,6 +112,8 @@ button{font:inherit;cursor:pointer}
 #fsl div:first-child{color:var(--gold)}
 #ft{font-weight:800;font-size:4.4vh}
 #fb{font-size:3vh;color:var(--muted);line-height:1.45;white-space:pre-line}
+.fbtns{display:flex;flex-wrap:wrap;gap:1.6vw}
+#ftour{border:2px solid var(--gold);background:transparent;color:var(--gold);border-radius:16px;padding:1.8vh 2.6vw;font-weight:800;font-size:3vh}
 #again{align-self:flex-start;border:0;background:var(--gold);color:var(--forest);border-radius:16px;padding:1.8vh 2.6vw;font-weight:800;font-size:3vh}
 #fclose{position:fixed;top:3vh;right:3vw;border:0;background:transparent;color:var(--muted);width:6vh;height:6vh;padding:0}
 #fclose svg{width:100%;height:100%}
@@ -203,6 +213,7 @@ button{font:inherit;cursor:pointer}
     <!-- QR на встановлення — уже на старті (його віддає перше превʼю); дотик — великий QR -->
     <button id="qr-intro" class="qr-box empty" type="button"><span class="qr-svg" id="qr-intro-svg"></span><span id="qr-lbl0"></span></button>
   </div>
+  <div class="intro-modes" id="intro-modes"><span class="side-lbl" id="mode-lbl0"></span><button type="button" class="lang-btn on" data-m="lesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span></span></button><button type="button" class="lang-btn" data-m="tour"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg><span></span></button></div>
   <div class="previews" id="previews"></div>
 </section>
 
@@ -214,6 +225,11 @@ button{font:inherit;cursor:pointer}
   </div>
   <div class="phone"><iframe id="app" title="MOVA" allow="autoplay; microphone; fullscreen"></iframe></div>
   <div class="side right">
+    <div class="side-lbl" id="mode-lbl"></div>
+    <div class="modes" id="modes">
+      <button type="button" class="lang-btn on" data-m="lesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span></span></button>
+      <button type="button" class="lang-btn" data-m="tour"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg><span></span></button>
+    </div>
     <div class="side-lbl" id="lang-lbl"></div>
     <div class="langs" id="langs"></div>
     <!-- QR на встановлення — весь час; дотик — великий QR на весь екран (як фінал, з ✕) -->
@@ -228,7 +244,7 @@ button{font:inherit;cursor:pointer}
     <div id="fsl"></div>
     <div id="ft"></div>
     <div id="fb"></div>
-    <button id="again" type="button"></button>
+    <div class="fbtns"><button id="again" type="button"></button><button id="ftour" type="button" hidden></button></div>
   </div>
   <button id="fclose" type="button" aria-label="×" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -257,10 +273,10 @@ button{font:inherit;cursor:pointer}
   var NAMES = { uk: 'Українська', ru: 'Русский', en: 'English', de: 'Deutsch' };
   // Тексти самої сцени (усе інше — із застосунку, поточною мовою)
   var TX = {
-    uk: { s1: 'Вчимося граючи.', s2: 'Говоримо по-справжньому.', start: 'Почнімо демо:', lang: 'Мова', qr: 'Встановити MOVA' },
-    ru: { s1: 'Учимся играя.',   s2: 'Говорим по-настоящему.',   start: 'Начнём демо:', lang: 'Язык', qr: 'Установить MOVA' },
-    en: { s1: 'Learn by playing.', s2: 'Speak for real.',         start: 'Start the demo:', lang: 'Language', qr: 'Install MOVA' },
-    de: { s1: 'Spielend lernen.', s2: 'Wirklich sprechen.',       start: 'Demo starten:', lang: 'Sprache', qr: 'MOVA installieren' },
+    uk: { s1: 'Вчимося граючи.', s2: 'Говоримо по-справжньому.', start: 'Почнімо демо:', lang: 'Мова', qr: 'Встановити MOVA', mode: 'Показуємо', m1: 'Вправи', m2: 'Як користуватися' },
+    ru: { s1: 'Учимся играя.',   s2: 'Говорим по-настоящему.',   start: 'Начнём демо:', lang: 'Язык', qr: 'Установить MOVA', mode: 'Показываем', m1: 'Упражнения', m2: 'Как пользоваться' },
+    en: { s1: 'Learn by playing.', s2: 'Speak for real.',         start: 'Start the demo:', lang: 'Language', qr: 'Install MOVA', mode: 'Show', m1: 'Exercises', m2: 'How to use' },
+    de: { s1: 'Spielend lernen.', s2: 'Wirklich sprechen.',       start: 'Demo starten:', lang: 'Sprache', qr: 'MOVA installieren', mode: 'Zeigen', m1: 'Übungen', m2: 'So funktioniert’s' },
   };
   var qs = new URLSearchParams(location.search);
   var lang = qs.get('lang');
@@ -284,7 +300,9 @@ button{font:inherit;cursor:pointer}
     var x = TX[lang];
     document.documentElement.lang = lang;
     $('sl1').textContent = x.s1; $('sl2').textContent = x.s2;
- $('lang-lbl').textContent = x.lang; $('qr-lbl').textContent = x.qr; $('qr-lbl0').textContent = x.qr;
+ $('lang-lbl').textContent = x.lang;
+    $('mode-lbl').textContent = x.mode; $('mode-lbl0').textContent = x.mode + ':';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-m] span'), function(sp){ sp.textContent = sp.parentNode.dataset.m === 'tour' ? x.m2 : x.m1; }); $('qr-lbl').textContent = x.qr; $('qr-lbl0').textContent = x.qr;
   }
   function langButtons(box, onPick){
     box.textContent = '';
@@ -337,6 +355,12 @@ button{font:inherit;cursor:pointer}
   window.addEventListener('resize', fitPreviews);
   texts();
 
+  // Що показуємо: 'lesson' — демо-урок з усіма вправами, 'tour' — «Як користуватися» (вогонь, друзі, налаштування…)
+  var mode = 'lesson';
+  function markMode(m){
+    mode = m;
+    Array.prototype.forEach.call(document.querySelectorAll('#modes .lang-btn, #intro-modes .lang-btn'), function(b){ b.classList.toggle('on', b.dataset.m === m); });
+  }
   // 2. Урок
   function start(l){
     lang = l; texts();
@@ -344,7 +368,8 @@ button{font:inherit;cursor:pointer}
     $('intro').hidden = true; $('main').hidden = false;
     langButtons($('langs'), switchLang);
     clearTimeout(pvTimer); queue = [];
-    app.src = APP_URL + 'stage=1&ui=' + l + tags;
+    markMode(mode);
+    app.src = APP_URL + 'stage=1&ui=' + l + (mode === 'tour' ? '&mode=tour' : '') + tags;   // застосунок почне з туру після вибору курсу
   }
   function post(msg){ try{ msg.mova = 1; app.contentWindow.postMessage(msg, location.origin); }catch(e){} }
   function switchLang(l){
@@ -353,6 +378,13 @@ button{font:inherit;cursor:pointer}
     post({ type: 'lang', lang: l });
   }
   $('qr-mini').onclick = function(){ post({ type: 'qr' }); };
+  // «Вправи» / «Як користуватися»: застосунок сам переходить у потрібний режим (якщо курс ще не обрано — після вибору)
+  Array.prototype.forEach.call(document.querySelectorAll('#modes .lang-btn'), function(b){
+    b.onclick = function(){ markMode(b.dataset.m); post({ type: 'mode', mode: b.dataset.m }); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#intro-modes .lang-btn'), function(b){
+    b.onclick = function(){ markMode(b.dataset.m); };   // на старті — лише вибір; запускає кнопка мови
+  });
   // На старті застосунку ще немає — великий QR показує сама сцена (слоган і «Встановити MOVA» мовою сцени)
   var qrSvg = '';
   $('qr-intro').onclick = function(){
@@ -362,7 +394,7 @@ button{font:inherit;cursor:pointer}
     var sl = $('fsl'); sl.textContent = '';
     [x.s1, x.s2].forEach(function(t){ var d = document.createElement('div'); d.textContent = t; sl.appendChild(d); });
     $('ft').textContent = x.qr; $('fb').textContent = '';
-    $('again').hidden = true; $('fclose').hidden = false;
+    $('again').hidden = true; $('ftour').hidden = true; $('fclose').hidden = false;
     var fin = $('final'); fin.hidden = false; fin.classList.remove('in'); void fin.offsetWidth; fin.classList.add('in');
   };
 
@@ -387,17 +419,21 @@ button{font:inherit;cursor:pointer}
       $('cap-txt').textContent = d.text;
       $('cap-ico').innerHTML = typeof d.icon === 'string' ? d.icon : '';   // іконка MOVA_ICONS із застосунку
       cap.hidden = false;
+    } else if(d.type === 'mode'){
+      if(d.mode === 'lesson' || d.mode === 'tour') markMode(d.mode);
     } else if(d.type === 'final'){
       $('fqr').innerHTML = typeof d.qr === 'string' ? d.qr : '';          // SVG QR, згенерований застосунком
       var sl = $('fsl'); sl.textContent = '';
       (d.slogan || []).forEach(function(s){ var x = document.createElement('div'); x.textContent = s; sl.appendChild(x); });
       $('ft').textContent = d.t || ''; $('fb').textContent = d.b || ''; $('again').textContent = d.again || '';
       $('fclose').hidden = !d.mid; $('again').hidden = false;
+      $('ftour').textContent = d.tour || ''; $('ftour').hidden = !d.tour;
       var fin = $('final'); fin.hidden = false; fin.classList.remove('in'); void fin.offsetWidth; fin.classList.add('in');
     }
   });
   // 3. Фінал
-  $('again').onclick = function(){ $('final').hidden = true; post({ type: 'again' }); };
+  $('again').onclick = function(){ $('final').hidden = true; markMode('lesson'); post({ type: 'again' }); };
+  $('ftour').onclick = function(){ $('final').hidden = true; markMode('tour'); post({ type: 'mode', mode: 'tour' }); };
   $('fclose').onclick = function(){ $('final').hidden = true; };
 
   // На весь екран (проектор)
