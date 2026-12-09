@@ -44,8 +44,9 @@ button{font:inherit;cursor:pointer}
 #intro{--pvph:50vh;--pvw:calc(var(--pvph) * 9 / 16);position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vh;padding:2vh 3vw}
 .intro-head{display:grid;grid-template-columns:repeat(4, var(--pvw));column-gap:3vw;align-items:center}
 /* логотип заввишки з двома рядками слогана (лінії займають ~83 % висоти SVG, тому трохи більший);
-   зсув ліворуч — поле всередині SVG (лінії починаються з x=50 із 700), щоб лінія M стояла врівень з краєм телефона */
-.intro-head .intro-logo{height:14.5vh;width:14.5vh;margin-left:-1vh}
+   зсув ліворуч — поле всередині SVG: лінії з x=50 і товщиною 35 (кругле закінчення) → видимий край на x=32,5 із 700;
+   так край літери M стоїть точно врівень із зовнішнім краєм телефона */
+.intro-head .intro-logo{--lg:14.5vh;height:var(--lg);width:var(--lg);margin-left:calc(var(--lg) * -32.5 / 700)}
 .intro-head .slogan{grid-column:2 / span 3}
 .logo.draw path,.logo.draw line{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.4s ease forwards}
 .logo.draw path:nth-child(2){animation-delay:.35s}.logo.draw path:nth-child(3){animation-delay:.5s}
