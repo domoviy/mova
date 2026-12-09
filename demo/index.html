@@ -40,9 +40,13 @@ button{font:inherit;cursor:pointer}
   box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.08)}
 .phone iframe{display:block;width:100%;height:100%;border:0;border-radius:calc(var(--r) - var(--pad));background:#f7f3ea}
 /* 1. старт */
-#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;padding:2vh 3vw}
-.intro-head{display:flex;align-items:center;gap:2.5vw}
-.intro-head .intro-logo{height:22vh;width:22vh;flex-shrink:0}
+/* шапка — та сама сітка, що й телефони під нею: логотип над першим телефоном, слоган — від лівого краю другого */
+#intro{--pvph:50vh;--pvw:calc(var(--pvph) * 9 / 16);position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vh;padding:2vh 3vw}
+.intro-head{display:grid;grid-template-columns:repeat(4, var(--pvw));column-gap:3vw;align-items:center}
+/* логотип заввишки з двома рядками слогана (лінії займають ~83 % висоти SVG, тому трохи більший);
+   зсув ліворуч — поле всередині SVG (лінії починаються з x=50 із 700), щоб лінія M стояла врівень з краєм телефона */
+.intro-head .intro-logo{height:14.5vh;width:14.5vh;margin-left:-1vh}
+.intro-head .slogan{grid-column:2 / span 3}
 .logo.draw path,.logo.draw line{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.4s ease forwards}
 .logo.draw path:nth-child(2){animation-delay:.35s}.logo.draw path:nth-child(3){animation-delay:.5s}
 .logo.draw path:nth-child(4){animation-delay:.65s}.logo.draw path:nth-child(5){animation-delay:.8s}.logo.draw line{animation-delay:.95s}
@@ -53,7 +57,7 @@ button{font:inherit;cursor:pointer}
 @keyframes up{to{opacity:1;transform:none}}
 .previews{display:flex;gap:3vw;opacity:0;animation:up .9s ease 2.8s forwards}
 .previews figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:1.2vh}
-.previews .phone{overflow:hidden;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
+.previews .phone{--ph:var(--pvph);overflow:hidden;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
 .previews .phone:hover{transform:translateY(-.6vh);box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 0 0 2px rgba(201,168,76,.55)}   /* телефон — теж кнопка своєї мови */
 .previews iframe{transition:opacity .5s ease}
 .previews iframe.pv-wait{opacity:0}   /* поки у превʼю немає вправи */
