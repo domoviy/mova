@@ -41,8 +41,8 @@ button{font:inherit;cursor:pointer}
 .phone iframe{display:block;width:100%;height:100%;border:0;border-radius:calc(var(--r) - var(--pad));background:#f7f3ea}
 /* 1. старт */
 /* шапка — та сама сітка, що й телефони під нею: логотип над першим телефоном, слоган — від лівого краю другого */
-#intro{--pvph:50vh;--pvw:calc(var(--pvph) * 9 / 16);position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vh;padding:2vh 3vw}
-.intro-head{display:grid;grid-template-columns:repeat(4, var(--pvw));column-gap:3vw;align-items:center}
+#intro{--pvph:46vh;--pvw:calc(var(--pvph) * 9 / 16);position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.5vh;padding:2vh 3vw}
+.intro-head{display:grid;grid-template-columns:repeat(4, var(--pvw));column-gap:3vw;row-gap:2.5vh;align-items:center}
 /* логотип заввишки з двома рядками слогана (лінії займають ~83 % висоти SVG, тому трохи більший);
    зсув ліворуч — поле всередині SVG: лінії з x=50 і товщиною 35 (кругле закінчення) → видимий край на x=32,5 із 700;
    так край літери M стоїть точно врівень із зовнішнім краєм телефона */
@@ -56,6 +56,24 @@ button{font:inherit;cursor:pointer}
 .slogan div{opacity:0;transform:translateY(10px);animation:up .7s ease forwards}
 .slogan div:first-child{animation-delay:1.9s;color:var(--gold)}.slogan div:last-child{animation-delay:2.3s}   /* після того, як логотип дописано (~1,8 с) */
 @keyframes up{to{opacity:1;transform:none}}
+/* Наука під слоганом: крива забування (без слів — однакова для всіх мов) під логотипом, текст під слоганом.
+   Мова тексту змінюється по колу (SCI, кожні 6 с), і тоді ж підсвічується телефон цієї мови */
+.sci{display:contents}
+.sci-curve{grid-column:1;width:100%;opacity:0;animation:up .7s ease 3s forwards}
+.sci-curve .ax{stroke:rgba(255,255,255,.3);stroke-width:1.5}
+.sci-curve .forget{fill:none;stroke:rgba(255,255,255,.55);stroke-width:3;stroke-dasharray:7 6}
+.sci-curve .mova{fill:none;stroke:var(--gold);stroke-width:5;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+.sci-curve .mova.go{animation:draw 2.6s ease forwards}
+.sci-curve .rv{fill:var(--gold);stroke:var(--forest);stroke-width:3}
+.sci-curve text{fill:var(--muted);font-size:15px;font-weight:700;text-anchor:middle}
+.sci-txt{grid-column:2 / span 3;opacity:0;animation:up .7s ease 3.2s forwards}
+.sci-txt > div{transition:opacity .35s ease}
+.sci-txt.fade > div{opacity:0}
+#sci-t{font-weight:800;font-size:3.4vh;line-height:1.2;color:var(--gold)}
+#sci-b{margin-top:1vh;font-size:2.3vh;line-height:1.45;white-space:pre-line}
+#sci-n{margin-top:1vh;font-size:1.8vh;color:var(--muted)}
+.previews .phone{transition:transform .2s ease,box-shadow .35s ease}
+.previews figure.pv-on .phone{box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 3px var(--gold)}
 .previews{display:flex;gap:3vw;opacity:0;animation:up .9s ease 2.8s forwards}
 .previews figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:1.2vh}
 .previews .phone{--ph:var(--pvph);overflow:hidden;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
@@ -217,6 +235,16 @@ button{font:inherit;cursor:pointer}
       stroke="#c9a84c" stroke-width="35" stroke-linecap="round"/>
     </svg>
     <div class="slogan"><div id="sl1"></div><div id="sl2"></div></div>
+    <div class="sci">
+      <svg class="sci-curve" viewBox="0 0 340 200" aria-hidden="true">
+        <line class="ax" x1="20" y1="170" x2="335" y2="170"/><line class="ax" x1="20" y1="15" x2="20" y2="170"/>
+        <path class="forget" d="M20,22 C42,95 74,136 128,150 S258,163 335,166"/>
+        <path class="mova" id="sci-mova" pathLength="1" d="M20,22 C28,58 35,70 40,76 L40,22 C55,52 70,63 78,67 L78,22 C103,45 126,55 138,59 L138,22 C178,37 220,47 250,49 L250,22 C282,27 312,33 335,35"/>
+        <circle class="rv" cx="40" cy="22" r="7"/><circle class="rv" cx="78" cy="22" r="7"/><circle class="rv" cx="138" cy="22" r="7"/><circle class="rv" cx="250" cy="22" r="7"/>
+        <text x="40" y="192">1</text><text x="78" y="192">3</text><text x="138" y="192">7</text><text x="250" y="192">16</text><text x="320" y="192" id="sci-days"></text>
+      </svg>
+      <div class="sci-txt" id="sci-txt"><div id="sci-t"></div><div id="sci-b"></div><div id="sci-n"></div></div>
+    </div>
   </div>
   <div class="previews" id="previews"></div>
 </section>
@@ -345,6 +373,31 @@ button{font:inherit;cursor:pointer}
     loadNextPreview();
   }
   loadNextPreview();
+  // Наука на старті: та сама думка чотирма мовами по колу (з мови сцени), телефон цієї мови — у золотій рамці.
+  // Формулювання — без обіцянок «швидко»: суть ефекту розподілених повторень (Ebbinghaus, 1885).
+  var SCI = {
+    uk: { t: 'Пам’ятаємо довше — повторюємо менше', b: 'MOVA повертає слово саме тоді, коли ми починаємо його забувати.\nКожен урок — свій: спершу те, що вислизає з пам’яті.', n: 'Інтервальні повторення — метод, який досліджують з 1885 року', d: 'дні' },
+    en: { t: 'Remember longer — repeat less', b: 'MOVA brings a word back right when we start to forget it.\nEvery lesson is personal: first what is slipping away.', n: 'Spaced repetition — studied since 1885', d: 'days' },
+    de: { t: 'Länger behalten — weniger wiederholen', b: 'MOVA bringt ein Wort genau dann zurück, wenn wir es zu vergessen beginnen.\nJede Lektion ist persönlich: zuerst das, was uns entgleitet.', n: 'Verteiltes Wiederholen — erforscht seit 1885', d: 'Tage' },
+    ru: { t: 'Помним дольше — повторяем меньше', b: 'MOVA возвращает слово как раз тогда, когда мы начинаем его забывать.\nКаждый урок — свой: сначала то, что ускользает из памяти.', n: 'Интервальные повторения — метод, который изучают с 1885 года', d: 'дни' },
+  };
+  var sciI = LANGS.indexOf(lang), sciTimer = null;
+  function sciShow(first){
+    var l = LANGS[sciI], x = SCI[l], box = $('sci-txt');
+    box.classList.add('fade');
+    setTimeout(function(){
+      $('sci-t').textContent = x.t; $('sci-b').textContent = x.b; $('sci-n').textContent = x.n; $('sci-days').textContent = x.d;
+      box.lang = l;
+      box.classList.remove('fade');
+    }, first ? 0 : 350);
+    Array.prototype.forEach.call(document.querySelectorAll('#previews figure'), function(f, n){ f.classList.toggle('pv-on', n === sciI); });
+    var mv = $('sci-mova'); mv.classList.remove('go'); void mv.getBoundingClientRect(); mv.classList.add('go');   // зелена крива малюється наново
+  }
+  setTimeout(function(){
+    if($('intro').hidden) return;
+    sciShow(true);
+    sciTimer = setInterval(function(){ sciI = (sciI + 1) % LANGS.length; sciShow(false); }, 6000);
+  }, 3000);
   function fitPreviews(){
     Array.prototype.forEach.call(document.querySelectorAll('#previews iframe'), function(fr){
       var box = fr.parentNode, cs = getComputedStyle(box);
@@ -369,6 +422,7 @@ button{font:inherit;cursor:pointer}
     lang = l; texts();
     $('previews').textContent = '';   // превʼю більше не потрібні — звільняємо пам'ять
     $('intro').hidden = true; $('main').hidden = false;
+    clearInterval(sciTimer);
     langButtons($('langs'), switchLang);
     clearTimeout(pvTimer); queue = [];
     markMode(mode);
