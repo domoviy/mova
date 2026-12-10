@@ -45,10 +45,13 @@ button{font:inherit;cursor:pointer}
 /* 1. старт — вступ, яким керує ведучий (клік мишею будь-де, або → / Пробіл / Enter / PageDown на пульті):
    0) логотип стоїть по центру й чекає (аудиторія затихає);
    клік → логотип пишеться «від руки», зменшується до слогана, слоган друкується (як у застосунку)
-          мовами de → uk → en → ru → de, тоді логотип і слоган разом піднімаються вгору;
-   клік → яблуко «der Apfel» (звук) і сіра крива: без повторення слово блякне;
-   клік → те саме з MOVA: золота крива, на кожному повторенні знову «der Apfel» — і яблуко знову яскраве;
-   A2+: ще три кліки — одна думка на слайд (мови по колу); A1 — без тексту.
+          мовами de → uk → en → ru → de, тоді слоган гасне, а логотип іде в лівий верхній кут —
+          туди ж і такого ж розміру, як на екрані уроку (перехід у демо — без стрибка); з'являється великий графік;
+   клік → яблуко «der Apfel» (звук) і сіра крива: без повторення блякнуть і малюнок, і слово (ще й розмивається);
+   клік → «зубріння»: 6 разів «der Apfel» за один день (тонка біла крива) — і все одно забули;
+   клік → MOVA: золота крива, 4 рознесені повторення — «der Apfel», і яблуко знову яскраве;
+   A2+: ще два кліки — одна думка на слайд, в один рядок (мови по колу); A1 — без тексту.
+   Крапки біля стрілки — скільки кліків лишилось (для ведучого).
    Наступний клік (або маленька стрілка внизу праворуч) — демо. Клік під час руху — одразу кінець цього кроку. */
 #intro{position:fixed;inset:0}
 #big-logo{position:fixed;left:calc(50% - 27vh);top:calc(50% - 27vh);width:54vh;height:54vh;z-index:2;transform-origin:50% 50%;
@@ -56,10 +59,16 @@ button{font:inherit;cursor:pointer}
 #big-logo.still path,#big-logo.still line{animation:none!important;stroke-dashoffset:0!important}
 #big-logo .glow{transition:opacity .6s ease}
 #big-logo.still .glow,#big-logo.calm .glow{opacity:0}
+/* у кут — як .side .logo на екрані уроку: top 3vh, left 3vw, 18vh (центр: 3vw + 9vh, 12vh; масштаб 18 / 54) */
+#big-logo.corner{transform:translate(calc(3vw + 9vh - 50vw),calc(12vh - 50vh)) scale(.33333)}
+#big-logo.snap{transition:none}
 /* логотип + слоган: спершу по центру екрана, потім (.up) — угорі */
 .lockup{position:absolute;left:50%;top:50%;width:max-content;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3vw;
   transition:top 1.5s cubic-bezier(.65,0,.35,1),transform 1.5s cubic-bezier(.65,0,.35,1)}
-.lockup.up{top:5vh;transform:translate(-50%,0)}
+.lockup{transition:opacity .6s ease}
+.lockup.out{opacity:0}
+.slogan{transition:opacity .6s ease}
+.slogan.out{opacity:0}
 .lockup .intro-logo{--lg:14.5vh;height:var(--lg);width:var(--lg);flex-shrink:0;visibility:hidden}
 .lockup .intro-logo.on{visibility:visible}
 /* слоган: невидимі рядки всіх мов задають розмір (логотип не стрибає), поверх — рядки, що друкуються */
@@ -73,39 +82,45 @@ button{font:inherit;cursor:pointer}
 #sl-type .ln{display:block;position:relative}
 #sl-type .ln:first-child{color:var(--gold)}
 .caret{position:absolute;left:0;top:.14em;bottom:.1em;width:.07em;background:var(--gold);opacity:0;pointer-events:none}   /* як .sp-caret у застосунку */
-/* крива забування завширшки з логотип + слоган; під нею — яблуко або слайд з однією думкою */
-.sci{position:absolute;left:50%;top:25vh;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2.5vh;
+/* крива забування — велика, по центру (праворуч від логотипа в куті); під нею — яблуко або слайд з однією думкою */
+.sci{position:absolute;left:50%;top:7vh;width:min(70vw,140vh);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2.5vh;
   opacity:0;transition:opacity 1s ease;pointer-events:none}
 .sci.on{opacity:1}
-.sci-curve{display:block;width:100%;max-height:38vh;overflow:visible}
+.sci-curve{display:block;width:100%;max-height:52vh;overflow:visible}
 .sci-curve .ax{stroke:rgba(255,255,255,.3);stroke-width:1.2}
 .sci-curve .forget{fill:none;stroke:rgba(255,255,255,.5);stroke-width:2.4;stroke-dasharray:6 5}
 .sci-curve .pen{fill:none;stroke:#fff;stroke-width:10;stroke-dasharray:1;stroke-dashoffset:1}
+.sci-curve .cram{opacity:0;fill:none;stroke:rgba(255,255,255,.85);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke .8s ease}
+.sci-curve .cram.dim{stroke:rgba(255,255,255,.3)}   /* поверх малюється золота — «зубріння» тьмяніє */
 .sci-curve .mova{opacity:0;fill:none;stroke:var(--gold);stroke-width:4;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
 .sci-curve .rv{fill:var(--gold);stroke:var(--forest);stroke-width:2.5;opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.3);
   transition:opacity .25s ease,transform .35s cubic-bezier(.3,1.6,.6,1)}
 .sci-curve .rv.on{opacity:1;transform:none}
 .sci-curve text{fill:var(--muted);font-size:11px;font-weight:700;text-anchor:middle}
 .sci-curve .cal{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}   /* «дні» без слів — календарик */
-.stage{display:grid;width:100%;justify-items:center;align-items:start}
+.stage{display:grid;width:94vw;justify-items:center;align-items:start}
 .stage > *{grid-area:1 / 1}
 #apple{display:flex;align-items:center;gap:3vw;opacity:0;transition:opacity .6s ease}
 #apple.on{opacity:1}
 #apple-pic{height:24vh;width:32vh;color:rgba(255,255,255,.6)}
 #apple-pic svg{display:block;width:100%;height:100%}
-.apple-word{font-weight:800;font-size:6.5vh}
+.apple-word{font-weight:800;font-size:6.5vh}   /* блякне й розмивається разом з малюнком (paintApple) */
 .slide{width:100%;text-align:center;opacity:0;transition:opacity .7s ease}
 .slide.on{opacity:1}
-.slide .tx{display:grid}
-.slide .tx > div{grid-area:1 / 1;opacity:0;transition:opacity .7s ease}
+.slide .tx{display:grid;grid-template-columns:minmax(0,1fr)}   /* колонка = ширина блоку: fitSlides() бачить, що рядок не вміщується */
+.slide .tx > div{grid-area:1 / 1;white-space:nowrap;opacity:0;transition:opacity .7s ease}
 .slide .tx > div.on{opacity:1}
-.slide .b{font-weight:700;font-size:4.2vh;line-height:1.35}
-.slide .t{font-weight:800;font-size:5vh;line-height:1.2;color:var(--gold)}
+.slide .b{font-weight:700;font-size:4.6vh;line-height:1.35}
+.slide .t{font-weight:800;font-size:6vh;line-height:1.2;color:var(--gold)}   /* розмір зменшує fitSlides(), якщо рядок не вміщується */
 .slide .n{margin-top:1.6vh;font-size:2.2vh;color:var(--muted)}
 /* до демо — маленька кругла стрілка без тексту в правому нижньому куті (зрозуміла ведучому, не відволікає) */
 #go{position:fixed;right:2.4vw;bottom:3vh;z-index:3;width:6vh;height:6vh;padding:0;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.22);
   background:transparent;color:var(--muted);border-radius:50%;opacity:0;visibility:hidden;transition:opacity 1s ease,visibility 1s,border-color .2s ease,color .2s ease}
-#go.on{opacity:1;visibility:visible}
+#go.on,#dots.on{opacity:1;visibility:visible}
+/* крапки кроків — ліворуч від стрілки: пройдене — світліше, лишилось — ледь видно */
+#dots{position:fixed;right:calc(2.4vw + 6vh + 1.2vw);bottom:calc(3vh + 2.55vh);z-index:3;display:flex;gap:.7vh;opacity:0;visibility:hidden;transition:opacity 1s ease,visibility 1s}
+#dots i{width:.9vh;height:.9vh;border-radius:50%;background:rgba(255,255,255,.16)}
+#dots i.on{background:rgba(255,255,255,.55)}
 #go:hover,#go:focus-visible{border-color:var(--gold);color:var(--gold)}
 #go svg{width:2.6vh;height:2.6vh;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 /* рівень групи — лише на першому екрані, ледь помітно: A1 — без тексту під кривою, A2+ — зі слайдами */
@@ -279,6 +294,7 @@ button{font:inherit;cursor:pointer}
       </mask></defs>
       <line class="ax" x1="20" y1="170" x2="466" y2="170"/><line class="ax" x1="20" y1="15" x2="20" y2="170"/>
       <path class="forget" mask="url(#pen-mask)" d="M20,22 C50.8,95 95.6,136 171.2,150 S353.2,163 461,166"/>
+      <path class="cram" id="sci-cram" pathLength="1" d="M20,22 C22,30 24,36 25,40 L25,22 C27,30 28,35 29,38 L29,22 C31,30 32,34 33,36 L33,22 C35,29 36,33 37,35 L37,22 C39,29 40,32 41,34 L41,22 C43,28 44,31 45,33 L45,22 C75,70 120,115 200,138 S380,158 461,162"/>
       <path class="mova" id="sci-mova" pathLength="1" d="M20,22 C31.2,58 41,70 48,76 L48,22 C69,52 90,63 101.2,67 L101.2,22 C136.2,45 168.4,55 185.2,59 L185.2,22 C241.2,37 300,47 342,49 L342,22 C386.8,27 428.8,33 461,35"/>
       <circle class="rv" cx="48" cy="22" r="5.5"/><circle class="rv" cx="101.2" cy="22" r="5.5"/><circle class="rv" cx="185.2" cy="22" r="5.5"/><circle class="rv" cx="342" cy="22" r="5.5"/>
       <text x="48" y="186">1</text><text x="101.2" y="186">3</text><text x="185.2" y="186">7</text><text x="342" y="186">16</text>
@@ -286,10 +302,11 @@ button{font:inherit;cursor:pointer}
     </svg>
     <div class="stage">
       <!-- картка A1 caf_011 «der Apfel»: малюнок з бази, звук — той самий файл, що в застосунку -->
-      <div id="apple"><span id="apple-pic"><svg viewBox="0 0 400 300"><path d="M200 85 C150 55 80 80 80 160 C80 230 140 270 200 250 C260 270 320 230 320 160 C320 80 250 55 200 85 Z" fill="#E0262B" stroke="currentColor" stroke-opacity=".5" stroke-width="3"/><path d="M200 88 L205 40" stroke="#6E4421" stroke-width="9" stroke-linecap="round"/><path d="M208 60 Q250 30 270 55 Q240 75 208 60 Z" fill="#2E9E4F"/><ellipse cx="140" cy="130" rx="18" ry="28" fill="#FFFFFF" fill-opacity=".35"/></svg></span><span class="apple-word" lang="de">der Apfel</span></div>
+      <div id="apple"><span id="apple-pic"><svg viewBox="0 0 400 300"><path d="M200 85 C150 55 80 80 80 160 C80 230 140 270 200 250 C260 270 320 230 320 160 C320 80 250 55 200 85 Z" fill="#E0262B" stroke="currentColor" stroke-opacity=".5" stroke-width="3"/><path d="M200 88 L205 40" stroke="#6E4421" stroke-width="9" stroke-linecap="round"/><path d="M208 60 Q250 30 270 55 Q240 75 208 60 Z" fill="#2E9E4F"/><ellipse cx="140" cy="130" rx="18" ry="28" fill="#FFFFFF" fill-opacity=".35"/></svg></span><span class="apple-word" id="apple-word" lang="de">der Apfel</span></div>
     </div>
   </div>
   <div id="lvl" role="group" aria-label="Level"><button type="button" data-v="a1">A1</button><button type="button" data-v="a2">A2+</button></div>
+  <div id="dots" aria-hidden="true"></div>
   <button id="go" type="button" aria-label="Demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 </section>
 
@@ -389,13 +406,12 @@ button{font:inherit;cursor:pointer}
   // 1. Старт. Вступ, яким керує ведучий: кроки STEPS, «далі» — клік будь-де або клавіша пульта.
   var SLOGAN_ORDER = ['de', 'uk', 'en', 'ru', 'de'];   // німецька — мова, яку вчимо: нею починаємо й закінчуємо
   var SLIDE_LANGS = ['de', 'uk', 'en', 'ru'];
-  // Одна думка на слайд (лише A2+). Формулювання — без обіцянок «швидко»: суть розподілених повторень (Ebbinghaus, 1885).
+  // Одна думка на слайд (лише A2+), кожна в один рядок. Спершу — що отримуємо (щойно бачили: «зубріння» 6 разів — забули,
+  // MOVA 4 рази — пам'ятаємо), потім — як це працює, з науковою приміткою. Без обіцянок «швидко» (Ebbinghaus, 1885).
   var SLIDES = [
-    { b: { de: 'MOVA bringt ein Wort genau dann zurück, wenn wir es zu vergessen beginnen.', uk: 'MOVA повертає слово саме тоді, коли ми починаємо його забувати.',
-           en: 'MOVA brings a word back right when we start to forget it.', ru: 'MOVA возвращает слово как раз тогда, когда мы начинаем его забывать.' } },
-    { b: { de: 'Jede Lektion ist persönlich: zuerst das, was uns entgleitet.', uk: 'Кожен урок — свій: спершу те, що вислизає з пам’яті.',
-           en: 'Every lesson is personal: first what is slipping away.', ru: 'Каждый урок — свой: сначала то, что ускользает из памяти.' } },
-    { t: { de: 'Länger behalten — weniger wiederholen', uk: 'Пам’ятаємо довше — повторюємо менше', en: 'Remember longer — repeat less', ru: 'Помним дольше — повторяем меньше' },
+    { t: { de: 'Länger behalten — weniger wiederholen', uk: 'Пам’ятаємо довше — повторюємо менше', en: 'Remember longer — repeat less', ru: 'Помним дольше — повторяем меньше' } },
+    { b: { de: 'MOVA bringt ein Wort zurück, bevor es uns entgleitet.', uk: 'MOVA повертає слово, коли воно починає вислизати.',
+           en: 'MOVA brings a word back as it starts to slip away.', ru: 'MOVA возвращает слово, когда оно начинает ускользать.' },
       n: { de: 'Verteiltes Wiederholen — erforscht seit 1885', uk: 'Інтервальні повторення — метод, який досліджують з 1885 року',
            en: 'Spaced repetition — studied since 1885', ru: 'Интервальные повторения — метод, который изучают с 1885 года' } }
   ];
@@ -408,7 +424,7 @@ button{font:inherit;cursor:pointer}
   // Рівень групи: A1 — усе без слів (лише яблуко), A2+ — ще слайди з думками. ?level=a1|a2, інакше — останній вибір.
   var level = String(qs.get('level') || '').toLowerCase();
   if(level !== 'a1' && level !== 'a2'){ try{ level = localStorage.getItem('mova_demo_level') || 'a2'; }catch(e){ level = 'a2'; } }
-  function markLevel(){ Array.prototype.forEach.call(document.querySelectorAll('#lvl button'), function(b){ b.classList.toggle('on', b.dataset.v === level); }); }
+  function markLevel(){ Array.prototype.forEach.call(document.querySelectorAll('#lvl button'), function(b){ b.classList.toggle('on', b.dataset.v === level); }); paintDots(); }
   Array.prototype.forEach.call(document.querySelectorAll('#lvl button'), function(b){
     b.onclick = function(e){ e.stopPropagation(); level = b.dataset.v; markLevel(); try{ localStorage.setItem('mova_demo_level', level); }catch(_){} };
   });
@@ -453,7 +469,7 @@ button{font:inherit;cursor:pointer}
     var go = function(){
       box.classList.remove('out');
       var typed = typeLines(box, l);
-      later(last ? riseUp : function(){ sloganAt(i + 1); }, typed + (last ? 1500 : 3000));   // 3 с — прочитати; остання (de) — і вгору
+      later(last ? toCorner : function(){ sloganAt(i + 1); }, typed + (last ? 1500 : 3000));   // 3 с — прочитати; остання (de) — і в кут
     };
     if(i === 0) go(); else { box.classList.add('out'); later(go, 550); }
   }
@@ -465,25 +481,41 @@ button{font:inherit;cursor:pointer}
       ((b.top + b.height / 2) - (a.top + a.height / 2)) + 'px) scale(' + (b.width / a.width) + ')';
   }
   function landLogo(){ $('small-logo').classList.add('on'); big.setAttribute('hidden', ''); }   // у SVG немає властивості .hidden — лише атрибут
-  function fitSci(){ $('sci').style.width = $('lockup').getBoundingClientRect().width + 'px'; }   // крива завширшки з логотип + слоган
-  function riseUp(){
-    $('lockup').classList.add('up');
-    fitSci();
-    later(function(){ $('sci').classList.add('on'); $('go').classList.add('on'); busy = false; }, 1200);
+  // Слоган свою роботу зробив — гасне, а логотип летить у лівий верхній кут (туди ж, де він на екрані уроку).
+  // Летить знову великий логотип: він стає точно на місце малого (той самий transform з flyLogo), малий ховається.
+  function logoToCorner(instant){
+    big.classList.add('snap', 'calm'); big.classList.remove('still'); big.removeAttribute('hidden');
+    $('small-logo').classList.remove('on');
+    if(instant){ big.style.transform = ''; big.classList.add('corner'); void big.getBoundingClientRect(); big.classList.remove('snap'); return; }
+    void big.getBoundingClientRect(); big.classList.remove('snap');
+    big.style.transform = ''; big.classList.add('corner');
   }
-  window.addEventListener('resize', function(){ if($('sci').classList.contains('on')) fitSci(); });
+  function showSci(){ $('lockup').classList.add('out'); $('sci').classList.add('on'); $('go').classList.add('on'); $('dots').classList.add('on'); fitSlides(); }
+  function toCorner(){
+    $('slogan').classList.add('out');
+    later(function(){ logoToCorner(); }, 650);
+    later(function(){ showSci(); busy = false; }, 1700);
+  }
+  // Думка — в один рядок: якщо не вміщується в ширину блоку, шрифт зменшується рівно настільки, щоб вмістилась
+  function fitSlides(){
+    Array.prototype.forEach.call(document.querySelectorAll('.slide .t, .slide .b'), function(el){
+      el.style.fontSize = '';
+      if(el.scrollWidth > el.clientWidth) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * el.clientWidth / el.scrollWidth * .98).toFixed(1) + 'px';
+    });
+  }
+  window.addEventListener('resize', function(){ if($('sci').classList.contains('on')) fitSlides(); });
 
   // ── Перо: малює криву з рівною швидкістю по осі часу (x), на повтореннях — пауза, «der Apfel» і стрибок угору.
   //    Яскравість яблука = висота кривої в точці пера (вгорі — 1, внизу — майже прозоре й сіре)
   var VX = 441 / 5000, VY = 54 / 260, REVIEW_PRE = 150, REVIEW_HOLD = 1000;   // одиниць SVG за мс
-  function track(path){
+  function track(path, pre, hold){
     var L = path.getTotalLength(), N = Math.ceil(L * 2), pts = [], t = 0, ev = [], prev = null, inJump = false, dot = 0;
     for(var i = 0; i <= N; i++){
       var p = path.getPointAtLength(L * i / N), f = i / N;
       if(prev){
         var dx = p.x - prev.x, dy = p.y - prev.y, jump = Math.abs(dx) < .01 && dy < -.01;
-        if(jump && !inJump){ t += REVIEW_PRE; ev.push({ t: t, dot: dot }); }
-        if(!jump && inJump){ ev.push({ t: t, pop: dot++ }); t += REVIEW_HOLD; pts.push({ t: t, f: prev.f, y: prev.y }); }
+        if(jump && !inJump){ t += pre; ev.push({ t: t, dot: dot }); }
+        if(!jump && inJump){ ev.push({ t: t, pop: dot++ }); t += hold; pts.push({ t: t, f: prev.f, y: prev.y }); }
         inJump = jump;
         t += jump ? Math.abs(dy) / VY : Math.abs(dx) / VX;
       }
@@ -493,11 +525,19 @@ button{font:inherit;cursor:pointer}
     return { pts: pts, ev: ev, T: t };
   }
   function memory(y){ var k = Math.min(1, Math.max(0, (y - 22) / 144)); return 1 - .95 * Math.pow(k, .6); }
-  function paintApple(o){ var pic = $('apple-pic'); pic.style.opacity = o.toFixed(3); pic.style.filter = 'grayscale(' + (1 - o).toFixed(3) + ')'; }
+  // забуваємо все: і малюнок (блякне й сіріє), і слово (блякне й розмивається)
+  function paintApple(o){
+    var pic = $('apple-pic'), w = $('apple-word');
+    pic.style.opacity = o.toFixed(3); pic.style.filter = 'grayscale(' + (1 - o).toFixed(3) + ')';
+    w.style.opacity = Math.max(o, .04).toFixed(3); w.style.filter = 'blur(' + ((1 - o) * .9).toFixed(2) + 'vh)';
+  }
   var pen = null;   // поточний рух пера: { stop() }
-  function runPen(path, withApple, onEnd){
+  // opt: pre/hold — пауза перед повторенням і після нього (мс), dots — спалахують золоті точки повторень
+  function runPen(path, withApple, onEnd, opt){
+    opt = opt || {};
     path.style.opacity = 1;   // до цього прихована: кругле закінчення ненамальованої лінії видно крапкою
-    var tr = track(path), t0 = performance.now(), i = 0, ei = 0, raf = 0, dots = document.querySelectorAll('.sci-curve .rv');
+    var tr = track(path, opt.pre != null ? opt.pre : REVIEW_PRE, opt.hold != null ? opt.hold : REVIEW_HOLD);
+    var t0 = performance.now(), i = 0, ei = 0, raf = 0, dots = opt.dots ? document.querySelectorAll('.sci-curve .rv') : [];
     function frame(now){
       var el = now - t0;
       while(i < tr.pts.length - 2 && tr.pts[i + 1].t <= el) i++;
@@ -507,18 +547,22 @@ button{font:inherit;cursor:pointer}
       if(withApple) paintApple(memory(y));
       while(ei < tr.ev.length && tr.ev[ei].t <= el){
         var e = tr.ev[ei++];
-        if(e.pop != null) dots[e.pop].classList.add('on'); else if(withApple) say();
+        if(e.pop != null){ if(dots[e.pop]) dots[e.pop].classList.add('on'); } else if(withApple) say();
       }
       if(el < tr.T) raf = requestAnimationFrame(frame); else end();
     }
     function end(){ cancelAnimationFrame(raf); pen = null; path.style.strokeDashoffset = 0; if(onEnd) onEnd(); }
-    pen = { stop: function(){ cancelAnimationFrame(raf); while(ei < tr.ev.length){ var e = tr.ev[ei++]; if(e.pop != null) dots[e.pop].classList.add('on'); }
+    pen = { stop: function(){ cancelAnimationFrame(raf); while(ei < tr.ev.length){ var e = tr.ev[ei++]; if(e.pop != null && dots[e.pop]) dots[e.pop].classList.add('on'); }
       if(withApple) paintApple(memory(tr.pts[tr.pts.length - 1].y)); end(); } };
     raf = requestAnimationFrame(frame);
   }
   // яблуко повертається яскравим і звучить, потім перо
-  function appleFresh(){ var pic = $('apple-pic'); pic.style.transition = 'opacity .5s ease, filter .5s ease'; $('apple').classList.add('on'); paintApple(1); say();
-    later(function(){ pic.style.transition = ''; }, 600); }
+  function appleFresh(){
+    var els = [$('apple-pic'), $('apple-word')];
+    els.forEach(function(x){ x.style.transition = 'opacity .5s ease, filter .5s ease'; });
+    $('apple').classList.add('on'); paintApple(1); say();
+    later(function(){ els.forEach(function(x){ x.style.transition = ''; }); }, 600);
+  }
 
   // ── Слайди «одна думка»: мови по колу (de → uk → en → ru), час — за довжиною речення
   var slideTimer = null;
@@ -527,8 +571,10 @@ button{font:inherit;cursor:pointer}
     el.innerHTML = '<div class="tx"></div>';
     SLIDE_LANGS.forEach(function(l){
       var d = document.createElement('div'); d.lang = l; d.dataset.l = l;
-      if(sd.b){ d.className = 'b'; d.textContent = sd.b[l]; }
-      else { d.innerHTML = '<div class="t"></div><div class="n"></div>'; d.children[0].textContent = sd.t[l]; d.children[1].textContent = sd.n[l]; }
+      ['t', 'b', 'n'].forEach(function(k){
+        if(!sd[k]) return;
+        var x = document.createElement('div'); x.className = k; x.textContent = sd[k][l]; d.appendChild(x);
+      });
       el.firstChild.appendChild(d);
     });
     $('apple').parentNode.appendChild(el);
@@ -552,26 +598,34 @@ button{font:inherit;cursor:pointer}
 
   // ── Кроки. busy — крок ще рухається: «далі» спершу доводить його до кінця, наступний — новим кліком
   var STEPS = [
-    { go: function(){                                   // логотип → слоган чотирма мовами → угору
+    { go: function(){                                   // логотип → слоган чотирма мовами → логотип у кут, графік
         $('lvl').classList.add('gone');
         apfel = new Audio(APFEL); apfel.preload = 'auto';
         big.classList.remove('still');                  // знову вмикає анімацію «від руки» з заставки
         later(function(){ big.classList.add('calm'); flyLogo(); }, 2600);
         later(function(){ landLogo(); sloganAt(0); }, 4050);
       },
-      finish: function(){
-        landLogo(); var box = $('sl-type'); box.classList.remove('out'); typeLines(box, 'de', true);
-        $('lockup').classList.add('up'); fitSci(); $('sci').classList.add('on'); $('go').classList.add('on');
-      } },
+      finish: function(){ $('slogan').classList.add('out'); logoToCorner(true); showSci(); } },
     { go: function(){ appleFresh(); later(function(){ runPen($('sci-pen'), true, done); }, 1300); },          // сіра крива: забуваємо
       finish: function(){ if(pen) pen.stop(); else { $('apple').classList.add('on'); $('sci-pen').style.strokeDashoffset = 0; paintApple(memory(166)); } } },
-    { go: function(){ appleFresh(); later(function(){ runPen($('sci-mova'), true, done); }, 1300); },         // золота: повторюємо з MOVA
+    { go: function(){ appleFresh(); later(function(){ runPen($('sci-cram'), true, done, { pre: 60, hold: 700 }); }, 1300); },   // «зубріння»: 6 разів за день — і все одно забули
+      finish: function(){ if(pen) pen.stop(); else { $('sci-cram').style.opacity = 1; $('sci-cram').style.strokeDashoffset = 0; paintApple(memory(162)); } } },
+    { go: function(){ $('sci-cram').classList.add('dim'); appleFresh(); later(function(){ runPen($('sci-mova'), true, done, { dots: true }); }, 1300); },   // золота: MOVA, 4 рознесені повторення
       finish: function(){ if(pen) pen.stop(); else { $('sci-mova').style.opacity = 1; $('sci-mova').style.strokeDashoffset = 0; paintApple(memory(35));
         Array.prototype.forEach.call(document.querySelectorAll('.sci-curve .rv'), function(d){ d.classList.add('on'); }); } } }
   ];
   SLIDES.forEach(function(_, k){ STEPS.push({ a2: true, go: function(){ showSlide(k); done(); }, finish: function(){} }); });
   var cur = -1, busy = false;
   function done(){ busy = false; }
+  // Крапки кроків для ведучого: по одній на клік після вступу; пройдене — світліше
+  function paintDots(){
+    var box = $('dots'); if(!box || typeof STEPS === 'undefined') return;
+    box.textContent = '';
+    STEPS.forEach(function(st, n){
+      if(n === 0 || (st.a2 && level === 'a1')) return;
+      var d = document.createElement('i'); if(n <= cur) d.className = 'on'; box.appendChild(d);
+    });
+  }
   function next(){
     if(busy && cur >= 0){ stopTimers(); STEPS[cur].finish(); busy = false; return; }   // рух ще йде — одразу кінець кроку
     var n = cur + 1;
@@ -579,6 +633,7 @@ button{font:inherit;cursor:pointer}
     if(n >= STEPS.length){ start(lang); return; }
     cur = n; busy = true; stopTimers();
     STEPS[cur].go();
+    paintDots();
   }
   $('intro').addEventListener('click', function(e){ if(e.target.closest('button')) return; next(); });
   document.addEventListener('keydown', function(e){
@@ -588,6 +643,7 @@ button{font:inherit;cursor:pointer}
     e.preventDefault(); next();
   });
   $('go').onclick = function(e){ e.stopPropagation(); start(lang); };
+  paintDots();
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){ cur = 0; STEPS[0].finish(); }
   later(preload, 400);   // застосунок вантажиться, поки чекаємо тиші в залі: «далі» в кінці відкриє його одразу
   texts();
