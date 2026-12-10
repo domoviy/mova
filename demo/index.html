@@ -16,9 +16,10 @@
        (мови по колу, час — за довжиною тексту). Тим часом застосунок тихо підвантажується.
        Маленька кнопка внизу праворуч (або → / Пробіл / Enter на пульті) — почати демо мовою сцени;
        мову можна змінити вже на екрані уроку.
-    2. Урок: телефон по центру (справжній застосунок у рамці), ліворуч — назва поточної вправи
-       великими літерами, праворуч — «Вправи» / «Як користуватися» (дві однакові кнопки, без
-       позначки обраної), перемикач мови (обрана — приглушено, щоб не відволікати від телефона) і QR.
+    2. Урок: телефон по центру (справжній застосунок у рамці), ліворуч — логотип і невелика назва
+       поточної вправи; уздовж правого краю (врівень з кнопкою «на весь екран») — компактне меню
+       ведучого: «Вправи» / «Як користуватися» і мови de/uk/en/ru, а в правому нижньому куті — QR.
+       Типово все німецькою (?lang= — інша мова на старті).
     3. Фінал: QR на встановлення на всю ширину, «Ще раз» — знову вибір курсу.
   Вузький / вертикальний екран (телефон, планшет) — одразу застосунок у демо-режимі, без рамки.
 
@@ -26,7 +27,7 @@
   (окремої копії index.html немає). Мітки utm_campaign / utm_content / ref з посилання йдуть у QR,
   напр. mova.now/demo?utm_campaign=vhs-muenchen&ref=p-olena. Що вміє демо-режим — коментар
   «ДЕМО-РЕЖИМ» на початку index_full.html; обмін повідомленнями — «СЦЕНА» там само.
-  ?lang=uk|ru|en|de — мова текстів сцени на старті (інакше — мова браузера).
+  ?lang=uk|ru|en|de — мова застосунку й текстів сцени на старті (інакше — німецька).
 -->
 <style>
 :root{--forest:#0d2b1a;--forest2:#143a24;--gold:#c9a84c;--gold-deep:#b8873a;--white:#fff;--ink:#fff;--muted:rgba(255,255,255,.72)}
@@ -69,7 +70,12 @@ button{font:inherit;cursor:pointer}
 .lockup.out{opacity:0}
 .slogan{transition:opacity .6s ease}
 .slogan.out{opacity:0}
-.lockup .intro-logo{--lg:14.5vh;height:var(--lg);width:var(--lg);flex-shrink:0;visibility:hidden}
+.lockup .intro-logo{--lg:14.5vh;height:var(--lg);width:var(--lg);flex-shrink:0;visibility:hidden;
+  transform:translateY(calc(var(--lg) * -.1))}
+/* оптичний центр: «важке» слово MOVA — внизу малюнка, тож без зсуву логотип здається нижчим за слоган.
+   Центр слогана рахуємо від верху великих літер до базової лінії (хвостики р/p/у не враховуємо);
+   піднімаємо логотип на 10 % висоти: низ MOVA — між базовою лінією й хвостиками, стрілка трохи вище тексту.
+   flyLogo міряє вже зсунутий логотип, тож великий летить точно сюди */
 .lockup .intro-logo.on{visibility:visible}
 /* слоган: невидимі рядки всіх мов задають розмір (логотип не стрибає), поверх — рядки, що друкуються */
 .slogan{display:grid;font-weight:800;font-size:5vh;line-height:1.2}
@@ -140,17 +146,22 @@ button{font:inherit;cursor:pointer}
 #main .phone{--ph:94vh}
 .side{height:100%;display:flex;flex-direction:column;justify-content:center;gap:3vh}
 .side.left{align-items:flex-end;text-align:right}
-/* праворуч: мови — угорі (на рівні верху телефона), під ними великий квадратний QR до низу телефона; усе однієї ширини */
-.side.right{--qrw:min(34vh,21vw);align-items:flex-start;justify-content:flex-start;gap:1.4vh}
-.side.right > *{width:calc(var(--qrw) + 2.4vh + 4px)}
+/* праворуч — інструменти ведучого вздовж правого краю, врівень з кнопкою «на весь екран» (right: 2vw):
+   угорі під нею — компактне меню (режим і мова), унизу в куті — QR. Нічого не тягне увагу від телефона */
+.side.right{--qrw:min(34vh,21vw)}
+#menu{position:fixed;top:calc(2vh + 3vh + 2.4vh + 4px + 3vh);right:2vw;display:flex;flex-direction:column;gap:.9vh;width:max-content;min-width:12vw}
+#menu .side-lbl{font-size:1.7vh;margin-top:1vh}
+#menu .side-lbl:first-child{margin-top:0}
+#menu .lang-btn{font-size:1.9vh;padding:.8vh 1vw;border-width:1.5px;border-radius:10px;gap:.7vw}
+#menu .lang-btn .flag{height:1.9vh;width:2.85vh}
 .side .logo{position:absolute;top:3vh;left:3vw;height:18vh;width:18vh}
-#cap{display:flex;flex-direction:column;align-items:flex-end;gap:2vh;max-width:30vw}
-#cap-ico{width:9vh;height:9vh;color:var(--gold)}
+#cap{display:flex;flex-direction:column;align-items:flex-end;gap:1.4vh;max-width:24vw}   /* підпис вправи — спокійний, головне — телефон */
+#cap-ico{width:5.5vh;height:5.5vh;color:var(--gold)}
 #cap-ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}   /* як .mi у застосунку */
-#cap-txt{font-weight:800;font-size:5.6vh;line-height:1.15}
+#cap-txt{font-weight:800;font-size:3.6vh;line-height:1.2}
 #cap.flash{animation:up .5s ease}
 .side-lbl{font-weight:700;font-size:2.2vh;color:var(--muted)}
-.langs{display:flex;flex-direction:column;gap:1.4vh}
+.langs{display:flex;flex-direction:column;gap:.9vh}
 .langs .lang-btn{width:100%;text-align:left}
 /* праворуч від телефона — спокійні кнопки: головне на екрані — телефон.
    Звичайна — тонка світла рамка; обрана мова — ледь помітне золото (без яскравого градієнта) */
@@ -158,10 +169,10 @@ button{font:inherit;cursor:pointer}
 .side .lang-btn:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.4);color:var(--white)}
 .side .lang-btn.on{background:rgba(201,168,76,.14);border-color:rgba(201,168,76,.45);color:var(--white)}
 /* що показуємо: «Вправи» (демо-урок) / «Як користуватися» (тур) — дві однакові кнопки */
-.modes{display:flex;flex-direction:column;gap:1.4vh;margin-bottom:1.4vh}
+.modes{display:flex;flex-direction:column;gap:.9vh}
 .modes .lang-btn{width:100%;text-align:left}
-.modes .lang-btn svg{height:2.6vh;width:2.6vh;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#qr-mini{margin-top:auto}
+.modes .lang-btn svg{height:2.1vh;width:2.1vh;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#qr-mini{position:fixed;right:2vw;bottom:3vh}   /* правий нижній кут, правий край — як у кнопки «на весь екран» */
 #qr-mini .qr-svg{width:var(--qrw);height:var(--qrw)}
 #qr-mini #qr-lbl{font-size:2.4vh}
 .qr-box{display:flex;flex-direction:column;align-items:center;gap:1vh;padding:1.2vh;border:2px solid rgba(255,255,255,.2);border-radius:18px;background:transparent;color:var(--muted);font-weight:700;font-size:2vh}
@@ -318,6 +329,7 @@ button{font:inherit;cursor:pointer}
   </div>
   <div class="phone"><iframe id="app" title="MOVA" allow="autoplay; microphone; fullscreen"></iframe></div>
   <div class="side right">
+    <div id="menu">
     <div class="side-lbl" id="mode-lbl"></div>
     <div class="modes" id="modes">
       <button type="button" class="lang-btn" data-m="lesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span></span></button>
@@ -325,6 +337,7 @@ button{font:inherit;cursor:pointer}
     </div>
     <div class="side-lbl" id="lang-lbl"></div>
     <div class="langs" id="langs"></div>
+    </div>
     <!-- QR на встановлення — весь час; дотик — великий QR на весь екран (як фінал, з ✕) -->
     <button id="qr-mini" class="qr-box" type="button" hidden><span class="qr-svg" id="qr-mini-svg"></span><span id="qr-lbl"></span></button>
   </div>
@@ -348,7 +361,7 @@ button{font:inherit;cursor:pointer}
 <script>
 (function(){
   if(innerWidth < 900 || innerWidth < innerHeight * 1.2) return;   // перенаправлено вище
-  var LANGS = ['uk', 'en', 'de', 'ru'];
+  var LANGS = ['de', 'uk', 'en', 'ru'];   // той самий порядок, що в слогані вступу: спершу мова, яку вчимо
   // Прапорці 3:2 для кнопок мов (англійська — Велика Британія, спрощено)
   var FLAGS = {
     uk: '<rect width="30" height="10" fill="#0057b7"/><rect y="10" width="30" height="10" fill="#ffd700"/>',
@@ -374,7 +387,7 @@ button{font:inherit;cursor:pointer}
   };
   var qs = new URLSearchParams(location.search);
   var lang = qs.get('lang');
-  if(LANGS.indexOf(lang) < 0){ lang = String(navigator.language || 'uk').slice(0, 2); if(LANGS.indexOf(lang) < 0) lang = 'uk'; }
+  if(LANGS.indexOf(lang) < 0) lang = 'de';   // типово — німецькою (групи вчать німецьку); інша мова — ?lang= або перемикач на екрані уроку
   var tags = window._demoTags ? '&' + window._demoTags : '';
   // Одна адреса застосунку на всі телефони цього показу (свої параметри — після #, їх переносить сам
   // застосунок): index.html вантажиться один раз, решта телефонів бере його з кешу браузера.
@@ -484,7 +497,8 @@ button{font:inherit;cursor:pointer}
   // Слоган свою роботу зробив — гасне, а логотип летить у лівий верхній кут (туди ж, де він на екрані уроку).
   // Летить знову великий логотип: він стає точно на місце малого (той самий transform з flyLogo), малий ховається.
   function logoToCorner(instant){
-    big.classList.add('snap', 'calm'); big.classList.remove('still'); big.removeAttribute('hidden');
+    // 'still' — уже домальований: прихований елемент після показу запустив би анімацію «від руки» з нуля
+    big.classList.add('snap', 'calm', 'still'); big.removeAttribute('hidden');
     $('small-logo').classList.remove('on');
     if(instant){ big.style.transform = ''; big.classList.add('corner'); void big.getBoundingClientRect(); big.classList.remove('snap'); return; }
     void big.getBoundingClientRect(); big.classList.remove('snap');
