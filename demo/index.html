@@ -11,8 +11,11 @@
   mova.now/demo — демонстрація MOVA в школі чи на курсах (проектор, чужий комп'ютер).
 
   Широкий екран (проектор, ноутбук) — «сцена»:
-    1. Старт: логотип і слоган, під ними чотири телефони — той самий екран уроку чотирма мовами
-       (без звуку). Кнопки мов і самі телефони — почати демо (завжди з уроку) цією мовою. Нічого зайвого.
+    1. Старт — вступ без кліків: великий логотип пишеться по центру й зменшується до слогана, слоган
+       чотирма мовами по черзі, потім усе вгору, а по центру — велика крива забування з поясненням
+       (мови по колу, час — за довжиною тексту). Тим часом застосунок тихо підвантажується.
+       Маленька кнопка внизу праворуч (або → / Пробіл / Enter на пульті) — почати демо мовою сцени;
+       мову можна змінити вже на екрані уроку.
     2. Урок: телефон по центру (справжній застосунок у рамці), ліворуч — назва поточної вправи
        великими літерами, праворуч — «Вправи» / «Як користуватися» (дві однакові кнопки, без
        позначки обраної), перемикач мови (обрана — приглушено, щоб не відволікати від телефона) і QR.
@@ -39,50 +42,63 @@ button{font:inherit;cursor:pointer}
   aspect-ratio:9/16;background:#050806;border-radius:var(--r);padding:var(--pad);
   box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.08)}
 .phone iframe{display:block;width:100%;height:100%;border:0;border-radius:calc(var(--r) - var(--pad));background:#f7f3ea}
-/* 1. старт */
-/* шапка — та сама сітка, що й телефони під нею: логотип над першим телефоном, слоган — від лівого краю другого */
-#intro{--pvph:46vh;--pvw:calc(var(--pvph) * 9 / 16);position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.5vh;padding:2vh 3vw}
-.intro-head{display:grid;grid-template-columns:repeat(4, var(--pvw));column-gap:3vw;row-gap:2.5vh;align-items:center}
-/* логотип заввишки з двома рядками слогана (лінії займають ~83 % висоти SVG, тому трохи більший);
-   зсув ліворуч — поле всередині SVG: лінії з x=50 і товщиною 35 (кругле закінчення) → видимий край на x=32,5 із 700;
-   так край літери M стоїть точно врівень із зовнішнім краєм телефона */
-.intro-head .intro-logo{--lg:14.5vh;height:var(--lg);width:var(--lg);margin-left:calc(var(--lg) * -32.5 / 700)}
-.intro-head .slogan{grid-column:2 / span 3}
-.logo.draw path,.logo.draw line{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.4s ease forwards}
-.logo.draw path:nth-child(2){animation-delay:.35s}.logo.draw path:nth-child(3){animation-delay:.5s}
-.logo.draw path:nth-child(4){animation-delay:.65s}.logo.draw path:nth-child(5){animation-delay:.8s}.logo.draw line{animation-delay:.95s}
+/* 1. старт — коротка «вистава» без кліків (BEATS у скрипті), як відкриття презентації:
+   великий логотип пишеться по центру → зменшується до свого місця поруч зі слоганом → слоган
+   чотирма мовами по черзі (паузи на прочитання) → логотип і слоган разом піднімаються вгору →
+   по центру велика крива забування, під нею пояснення мовами по колу (час — за довжиною тексту).
+   Почати демо — маленька кнопка внизу праворуч (або клавіша →/Пробіл/Enter, пульт презентації:
+   спершу пропускає кроки вступу, на кривій — запускає демо). */
+#intro{position:fixed;inset:0}
+#big-logo{position:fixed;left:calc(50% - 27vh);top:calc(50% - 27vh);width:54vh;height:54vh;z-index:2;transform-origin:50% 50%;
+  transition:transform 1.4s cubic-bezier(.65,0,.35,1)}
+#big-logo .glow{transition:opacity .6s ease}
+#big-logo.calm .glow{opacity:0}
+/* логотип + слоган: спершу по центру екрана, потім (.up) — угорі */
+.lockup{position:absolute;left:50%;top:50%;width:max-content;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3vw;
+  transition:top 1.5s cubic-bezier(.65,0,.35,1),transform 1.5s cubic-bezier(.65,0,.35,1)}
+.lockup.up{top:5vh;transform:translate(-50%,0)}
+/* логотип заввишки з двома рядками слогана (лінії займають ~83 % висоти SVG, тому трохи більший) */
+.lockup .intro-logo{--lg:14.5vh;height:var(--lg);width:var(--lg);flex-shrink:0;visibility:hidden}
+.lockup .intro-logo.on{visibility:visible}
+/* слогани всіх мов в одній клітинці: ширина — найдовшого, тож логотип не стрибає при зміні мови */
+.slogan{display:grid;font-weight:800;font-size:5vh;line-height:1.2}
+.slogan .sl{grid-area:1 / 1}
+.sl div{opacity:0;transform:translateY(1vh);transition:opacity .8s ease,transform .8s ease}
+.sl div:first-child{color:var(--gold)}
+.sl.on div{opacity:1;transform:none}
+.sl.on div + div{transition-delay:.6s}   /* другий рядок — трохи пізніше */
+/* наука: велика крива забування (без слів — однакова для всіх мов) і текст під нею */
+.sci{position:absolute;left:50%;top:27vh;transform:translateX(-50%);width:min(84vw,120vh);display:flex;flex-direction:column;align-items:center;gap:3vh;
+  opacity:0;transition:opacity 1s ease;pointer-events:none}
+.sci.on{opacity:1}
+.sci-curve{height:38vh;width:auto;max-width:100%;overflow:visible}
+.sci-curve .ax{stroke:rgba(255,255,255,.3);stroke-width:1.2}
+.sci-curve .forget{fill:none;stroke:rgba(255,255,255,.5);stroke-width:2.4;stroke-dasharray:6 5}
+.sci-curve .pen{fill:none;stroke:#fff;stroke-width:8;stroke-dasharray:1;stroke-dashoffset:1}
+.sci-curve .mova{fill:none;stroke:var(--gold);stroke-width:4;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+.sci.on .pen{animation:draw 1.8s ease-in-out .5s forwards}       /* сіра крива «забуваємо» малюється першою */
+.sci-curve .mova.go{animation:draw 3.2s linear forwards}         /* рівна швидкість — точки повторень спалахують у такт (JS) */
+.sci-curve .rv{fill:var(--gold);stroke:var(--forest);stroke-width:2.5;opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.3);
+  transition:opacity .25s ease,transform .35s cubic-bezier(.3,1.6,.6,1)}
+.sci-curve .rv.on{opacity:1;transform:none}
+.sci-curve text{fill:var(--muted);font-size:10px;font-weight:700;text-anchor:middle}
+.sci-txt{display:grid;width:100%;text-align:center}
+.sci-txt .st{grid-area:1 / 1;opacity:0;transition:opacity .7s ease}
+.sci-txt .st.on{opacity:1}
+.sci-txt .t{font-weight:800;font-size:4vh;line-height:1.2;color:var(--gold)}
+.sci-txt .b{margin-top:1.4vh;font-size:2.9vh;line-height:1.45;white-space:pre-line}
+.sci-txt .n{margin-top:1.4vh;font-size:2vh;color:var(--muted)}
+/* «Почнімо демо» — скромно, у правому нижньому куті: не відтягує увагу від кривої */
+#go{position:fixed;right:2.4vw;bottom:3vh;z-index:3;display:inline-flex;align-items:center;gap:.7vw;border:1.5px solid rgba(255,255,255,.22);
+  background:transparent;color:var(--muted);border-radius:12px;padding:1vh 1.3vw;font-weight:700;font-size:2vh;
+  opacity:0;visibility:hidden;transition:opacity 1s ease,visibility 1s,border-color .2s ease,color .2s ease}
+#go.on{opacity:1;visibility:visible}
+#go:hover,#go:focus-visible{border-color:var(--gold);color:var(--gold)}
+#go .flag{height:1.8vh;width:2.7vh;border-radius:2px}
+#go .arr{width:2.2vh;height:2.2vh;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @keyframes draw{to{stroke-dashoffset:0}}
-.slogan{font-weight:800;font-size:5vh;line-height:1.2}
-.slogan div{opacity:0;transform:translateY(10px);animation:up .7s ease forwards}
-.slogan div:first-child{animation-delay:1.9s;color:var(--gold)}.slogan div:last-child{animation-delay:2.3s}   /* після того, як логотип дописано (~1,8 с) */
 @keyframes up{to{opacity:1;transform:none}}
-/* Наука під слоганом: крива забування (без слів — однакова для всіх мов) під логотипом, текст під слоганом.
-   Мова тексту змінюється по колу (SCI, кожні 6 с), і тоді ж підсвічується телефон цієї мови */
-.sci{display:contents}
-.sci-curve{grid-column:1;width:100%;opacity:0;animation:up .7s ease 3s forwards}
-.sci-curve .ax{stroke:rgba(255,255,255,.3);stroke-width:1.5}
-.sci-curve .forget{fill:none;stroke:rgba(255,255,255,.55);stroke-width:3;stroke-dasharray:7 6}
-.sci-curve .mova{fill:none;stroke:var(--gold);stroke-width:5;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
-.sci-curve .mova.go{animation:draw 2.6s ease forwards}
-.sci-curve .rv{fill:var(--gold);stroke:var(--forest);stroke-width:3}
-.sci-curve text{fill:var(--muted);font-size:15px;font-weight:700;text-anchor:middle}
-.sci-txt{grid-column:2 / span 3;opacity:0;animation:up .7s ease 3.2s forwards}
-.sci-txt > div{transition:opacity .35s ease}
-.sci-txt.fade > div{opacity:0}
-#sci-t{font-weight:800;font-size:3.4vh;line-height:1.2;color:var(--gold)}
-#sci-b{margin-top:1vh;font-size:2.3vh;line-height:1.45;white-space:pre-line}
-#sci-n{margin-top:1vh;font-size:1.8vh;color:var(--muted)}
-.previews .phone{transition:transform .2s ease,box-shadow .35s ease}
-.previews figure.pv-on .phone{box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 3px var(--gold)}
-.previews{display:flex;gap:3vw;opacity:0;animation:up .9s ease 2.8s forwards}
-.previews figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:1.2vh}
-.previews .phone{--ph:var(--pvph);overflow:hidden;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
-.previews .phone:hover{transform:translateY(-.6vh);box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 0 0 2px rgba(201,168,76,.55)}   /* телефон — теж кнопка своєї мови */
-.previews iframe{transition:opacity .5s ease}
-.previews iframe.pv-wait{opacity:0}   /* поки у превʼю немає вправи */
-/* превʼю: застосунок у розмірі справжнього телефона (390 px), зменшений цілком — як знімок екрана */
-.previews iframe{pointer-events:none;width:390px;transform-origin:0 0}
-.previews .lang-btn{width:100%;justify-content:center;opacity:0;animation:up .7s ease 3.3s forwards}   /* кнопка мови завширшки з телефон */
+#main.pre{visibility:hidden}   /* застосунок підвантажується, поки йде вступ */
 .lang-btn{display:flex;align-items:center;gap:.8vw;border:2px solid var(--gold);background:transparent;color:var(--white);border-radius:14px;padding:1.2vh 1.6vw;font-weight:700;font-size:2.4vh}
 /* обрана мова — золото основних кнопок застосунку (.mbtn-game: градієнт --gold → --gold-deep) */
 .lang-btn:hover,.lang-btn.on{background:linear-gradient(135deg,var(--gold),var(--gold-deep));border-color:transparent;color:var(--forest)}
@@ -170,9 +186,9 @@ button{font:inherit;cursor:pointer}
 
 <!-- 1. СТАРТ -->
 <section id="intro">
-  <div class="intro-head">
-    <!-- Логотип пишеться «від руки» — копія заставки застосунку (#splash-svg в index_full.html, анімації sp-*) -->
-    <svg id="splash-svg" class="intro-logo" aria-label="MOVA" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 700">
+  <!-- Великий логотип пишеться «від руки» по центру — копія заставки застосунку (#splash-svg в index_full.html, анімації sp-*);
+       потім летить на місце малого логотипа поруч зі слоганом (FLIP у скрипті) -->
+  <svg id="big-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 700">
     <style>
       @keyframes sp-draw { to { stroke-dashoffset: 0; } }
       
@@ -197,11 +213,11 @@ button{font:inherit;cursor:pointer}
     </style>
 
     
-    <path id="sp-icon-glow"
+    <g class="glow"><path id="sp-icon-glow"
       d="M 50,385 L 194,212 C 231,252 277,296 297,280 S 355,152 370,168
          C 388,200 424,272 441,258 C 460,228 577,90 658,76"
       fill="none" stroke="#c9a84c"
-      stroke-width="35" stroke-linecap="round" stroke-linejoin="round"/>
+      stroke-width="35" stroke-linecap="round" stroke-linejoin="round"/></g>
     
     <path id="sp-icon"
       d="M 50,385 L 194,212 C 231,252 277,296 297,280 S 355,152 370,168
@@ -234,23 +250,28 @@ button{font:inherit;cursor:pointer}
       x1="580.8" y1="575" x2="637.2" y2="575"
       stroke="#c9a84c" stroke-width="35" stroke-linecap="round"/>
     </svg>
-    <div class="slogan"><div id="sl1"></div><div id="sl2"></div></div>
-    <div class="sci">
-      <svg class="sci-curve" viewBox="0 0 340 200" aria-hidden="true">
-        <line class="ax" x1="20" y1="170" x2="335" y2="170"/><line class="ax" x1="20" y1="15" x2="20" y2="170"/>
-        <path class="forget" d="M20,22 C42,95 74,136 128,150 S258,163 335,166"/>
-        <path class="mova" id="sci-mova" pathLength="1" d="M20,22 C28,58 35,70 40,76 L40,22 C55,52 70,63 78,67 L78,22 C103,45 126,55 138,59 L138,22 C178,37 220,47 250,49 L250,22 C282,27 312,33 335,35"/>
-        <circle class="rv" cx="40" cy="22" r="7"/><circle class="rv" cx="78" cy="22" r="7"/><circle class="rv" cx="138" cy="22" r="7"/><circle class="rv" cx="250" cy="22" r="7"/>
-        <text x="40" y="192">1</text><text x="78" y="192">3</text><text x="138" y="192">7</text><text x="250" y="192">16</text><text x="320" y="192" id="sci-days"></text>
-      </svg>
-      <div class="sci-txt" id="sci-txt"><div id="sci-t"></div><div id="sci-b"></div><div id="sci-n"></div></div>
-    </div>
+  <div class="lockup" id="lockup">
+    <svg class="logo intro-logo" id="small-logo" viewBox="0 0 700 700" aria-label="MOVA"></svg>
+    <div class="slogan" id="slogan"></div>
   </div>
-  <div class="previews" id="previews"></div>
+  <div class="sci" id="sci">
+    <svg class="sci-curve" viewBox="0 0 340 190" aria-hidden="true">
+      <defs><mask id="pen-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="190">
+        <path class="pen" pathLength="1" d="M20,22 C42,95 74,136 128,150 S258,163 335,166"/>
+      </mask></defs>
+      <line class="ax" x1="20" y1="170" x2="335" y2="170"/><line class="ax" x1="20" y1="15" x2="20" y2="170"/>
+      <path class="forget" mask="url(#pen-mask)" d="M20,22 C42,95 74,136 128,150 S258,163 335,166"/>
+      <path class="mova" id="sci-mova" pathLength="1" d="M20,22 C28,58 35,70 40,76 L40,22 C55,52 70,63 78,67 L78,22 C103,45 126,55 138,59 L138,22 C178,37 220,47 250,49 L250,22 C282,27 312,33 335,35"/>
+      <circle class="rv" cx="40" cy="22" r="5.5"/><circle class="rv" cx="78" cy="22" r="5.5"/><circle class="rv" cx="138" cy="22" r="5.5"/><circle class="rv" cx="250" cy="22" r="5.5"/>
+      <text x="40" y="184">1</text><text x="78" y="184">3</text><text x="138" y="184">7</text><text x="250" y="184">16</text><text x="322" y="184" id="sci-days"></text>
+    </svg>
+    <div class="sci-txt" id="sci-txt"></div>
+  </div>
+  <button id="go" type="button"></button>
 </section>
 
 <!-- 2. УРОК -->
-<section id="main" hidden>
+<section id="main" class="pre">
   <div class="side left">
     <svg class="logo" viewBox="0 0 700 700" aria-label="MOVA"></svg>
     <div id="cap" hidden><span id="cap-ico"></span><span id="cap-txt"></span></div>
@@ -306,10 +327,10 @@ button{font:inherit;cursor:pointer}
   var NAMES = { uk: 'Українська', ru: 'Русский', en: 'English', de: 'Deutsch' };
   // Тексти самої сцени (усе інше — із застосунку, поточною мовою)
   var TX = {
-    uk: { s1: 'Вчимося граючи.', s2: 'Говоримо по-справжньому.', start: 'Почнімо демо:', lang: 'Мова', qr: 'Встановити MOVA', mode: 'Показуємо', m1: 'Вправи', m2: 'Як користуватися' },
-    ru: { s1: 'Учимся играя.',   s2: 'Говорим по-настоящему.',   start: 'Начнём демо:', lang: 'Язык', qr: 'Установить MOVA', mode: 'Показываем', m1: 'Упражнения', m2: 'Как пользоваться' },
-    en: { s1: 'Learn by playing.', s2: 'Speak for real.',         start: 'Start the demo:', lang: 'Language', qr: 'Install MOVA', mode: 'Show', m1: 'Exercises', m2: 'How to use' },
-    de: { s1: 'Spielend lernen.', s2: 'Wirklich sprechen.',       start: 'Demo starten:', lang: 'Sprache', qr: 'MOVA installieren', mode: 'Zeigen', m1: 'Übungen', m2: 'So funktioniert’s' },
+    uk: { s1: 'Вчимося граючи.', s2: 'Говоримо по-справжньому.', start: 'Почнімо демо:', go: 'Почнімо демо', lang: 'Мова', qr: 'Встановити MOVA', mode: 'Показуємо', m1: 'Вправи', m2: 'Як користуватися' },
+    ru: { s1: 'Учимся играя.',   s2: 'Говорим по-настоящему.',   start: 'Начнём демо:', go: 'Начнём демо', lang: 'Язык', qr: 'Установить MOVA', mode: 'Показываем', m1: 'Упражнения', m2: 'Как пользоваться' },
+    en: { s1: 'Learn by playing.', s2: 'Speak for real.',         start: 'Start the demo:', go: 'Start the demo', lang: 'Language', qr: 'Install MOVA', mode: 'Show', m1: 'Exercises', m2: 'How to use' },
+    de: { s1: 'Spielend lernen.', s2: 'Wirklich sprechen.',       start: 'Demo starten:', go: 'Demo starten', lang: 'Sprache', qr: 'MOVA installieren', mode: 'Zeigen', m1: 'Übungen', m2: 'So funktioniert’s' },
   };
   var qs = new URLSearchParams(location.search);
   var lang = qs.get('lang');
@@ -332,10 +353,13 @@ button{font:inherit;cursor:pointer}
   function texts(){
     var x = TX[lang];
     document.documentElement.lang = lang;
-    $('sl1').textContent = x.s1; $('sl2').textContent = x.s2;
- $('lang-lbl').textContent = x.lang;
+    $('lang-lbl').textContent = x.lang;
     $('mode-lbl').textContent = x.mode;
     Array.prototype.forEach.call(document.querySelectorAll('[data-m] span'), function(sp){ sp.textContent = sp.parentNode.dataset.m === 'tour' ? x.m2 : x.m1; }); $('qr-lbl').textContent = x.qr;
+    var go = $('go');
+    go.innerHTML = '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">' + FLAGS[lang] + '</svg><span></span>' +
+      '<svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    go.children[1].textContent = x.go;
   }
   function langButtons(box, onPick){
     box.textContent = '';
@@ -343,37 +367,7 @@ button{font:inherit;cursor:pointer}
   }
   function markLang(){ Array.prototype.forEach.call(document.querySelectorAll('#langs .lang-btn'), function(b){ b.classList.toggle('on', b.dataset.l === lang); }); }
 
-  // 1. Старт: чотири телефони — той самий екран (перша картка демо-уроку A1) чотирма мовами;
-  //    під кожним — кнопка його мови завширшки з телефон: вона ж запускає демо цією мовою
-  var seed = Math.floor(Math.random() * 1e6);
-  // Телефони вантажаться по черзі: наступний — коли попередній показав вправу (повідомлення 'ready')
-  // або за 8 с. Поки вправи немає, телефон порожній (лише рамка), а не напівзавантажений.
-  var queue = [];
-  LANGS.forEach(function(l, n){
-    var f = document.createElement('figure');
-    f.innerHTML = '<div class="phone"><iframe tabindex="-1" aria-hidden="true" class="pv-wait"></iframe></div>';
-    var fr = f.querySelector('iframe');
-    fr.dataset.src = APP_URL + 'stage=preview&ui=' + l + '&course=Deutsch-A1&seed=' + seed;
-    var b = langBtn(l, start); b.classList.remove('on'); f.appendChild(b);
-    f.querySelector('.phone').onclick = function(){ start(l); };   // дотик до телефона = кнопка його мови
-    $('previews').appendChild(f);
-    queue.push(fr);
-  });
-  var pvTimer = null;
-  function loadNextPreview(){
-    clearTimeout(pvTimer);
-    var fr = queue.shift(); if(!fr) return;
-    fr.src = fr.dataset.src;
-    pvTimer = setTimeout(function(){ fr.classList.remove('pv-wait'); loadNextPreview(); }, 8000);
-  }
-  function previewReady(win){
-    var fr = Array.prototype.find.call(document.querySelectorAll('#previews iframe'), function(x){ return x.contentWindow === win; });
-    if(!fr || !fr.classList.contains('pv-wait')) return;
-    fr.classList.remove('pv-wait');
-    loadNextPreview();
-  }
-  loadNextPreview();
-  // Наука на старті: та сама думка чотирма мовами по колу (з мови сцени), телефон цієї мови — у золотій рамці.
+  // 1. Старт. Наука: та сама думка чотирма мовами по колу (з мови сцени).
   // Формулювання — без обіцянок «швидко»: суть ефекту розподілених повторень (Ebbinghaus, 1885).
   var SCI = {
     uk: { t: 'Пам’ятаємо довше — повторюємо менше', b: 'MOVA повертає слово саме тоді, коли ми починаємо його забувати.\nКожен урок — свій: спершу те, що вислизає з пам’яті.', n: 'Інтервальні повторення — метод, який досліджують з 1885 року', d: 'дні' },
@@ -381,52 +375,123 @@ button{font:inherit;cursor:pointer}
     de: { t: 'Länger behalten — weniger wiederholen', b: 'MOVA bringt ein Wort genau dann zurück, wenn wir es zu vergessen beginnen.\nJede Lektion ist persönlich: zuerst das, was uns entgleitet.', n: 'Verteiltes Wiederholen — erforscht seit 1885', d: 'Tage' },
     ru: { t: 'Помним дольше — повторяем меньше', b: 'MOVA возвращает слово как раз тогда, когда мы начинаем его забывать.\nКаждый урок — свой: сначала то, что ускользает из памяти.', n: 'Интервальные повторения — метод, который изучают с 1885 года', d: 'дни' },
   };
-  var sciI = LANGS.indexOf(lang), sciTimer = null;
-  function sciShow(first){
-    var l = LANGS[sciI], x = SCI[l], box = $('sci-txt');
-    box.classList.add('fade');
-    setTimeout(function(){
-      $('sci-t').textContent = x.t; $('sci-b').textContent = x.b; $('sci-n').textContent = x.n; $('sci-days').textContent = x.d;
-      box.lang = l;
-      box.classList.remove('fade');
-    }, first ? 0 : 350);
-    Array.prototype.forEach.call(document.querySelectorAll('#previews figure'), function(f, n){ f.classList.toggle('pv-on', n === sciI); });
-    var mv = $('sci-mova'); mv.classList.remove('go'); void mv.getBoundingClientRect(); mv.classList.add('go');   // зелена крива малюється наново
+  // Порядок мов: спершу мова сцени, далі решта
+  var ORDER = [lang].concat(LANGS.filter(function(l){ return l !== lang; }));
+  // Слогани й пояснення всіх мов — заздалегідь, в одній клітинці (розмір не стрибає), видно лише .on
+  ORDER.forEach(function(l){
+    var sl = document.createElement('div'); sl.className = 'sl'; sl.lang = l; sl.dataset.l = l;
+    sl.innerHTML = '<div></div><div></div>';
+    sl.children[0].textContent = TX[l].s1; sl.children[1].textContent = TX[l].s2;
+    $('slogan').appendChild(sl);
+    var st = document.createElement('div'); st.className = 'st'; st.lang = l; st.dataset.l = l;
+    st.innerHTML = '<div class="t"></div><div class="b"></div><div class="n"></div>';
+    st.children[0].textContent = SCI[l].t; st.children[1].textContent = SCI[l].b; st.children[2].textContent = SCI[l].n;
+    $('sci-txt').appendChild(st);
+  });
+  $('small-logo').innerHTML = LOGO;
+  // Показати одну мову в блоці: стара гасне, нова проявляється після паузи (два тексти не змішуються)
+  function showOne(box, l, cb){
+    clearTimeout(box._t);   // попередня зміна ще не завершилась (пульт натиснули швидко) — скасувати її
+    var cur = box.querySelector('.on'), wait = cur && cur.dataset.l !== l ? 750 : 0;
+    Array.prototype.forEach.call(box.children, function(x){ if(x.dataset.l !== l) x.classList.remove('on'); });
+    box._t = setTimeout(function(){
+      Array.prototype.forEach.call(box.children, function(x){ x.classList.toggle('on', x.dataset.l === l); });
+      if(cb) cb();
+    }, wait);
+    return wait;
   }
-  setTimeout(function(){
-    if($('intro').hidden) return;
-    sciShow(true);
-    sciTimer = setInterval(function(){ sciI = (sciI + 1) % LANGS.length; sciShow(false); }, 6000);
-  }, 3000);
-  function fitPreviews(){
-    Array.prototype.forEach.call(document.querySelectorAll('#previews iframe'), function(fr){
-      var box = fr.parentNode, cs = getComputedStyle(box);
-      var w = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      var h = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-      var k = w / 390;
-      fr.style.height = (h / k) + 'px';
-      fr.style.transform = 'scale(' + k + ')';
-      fr.style.borderRadius = ((parseFloat(cs.borderTopLeftRadius) - parseFloat(cs.paddingLeft)) / k) + 'px';   // той самий концентричний радіус, до масштабу
+  // Час на прочитання: 2,5 с + 0,38 с на слово (≈ 160 слів/хв — спокійно, з екрана в класі)
+  function readMs(x){ return 2500 + 380 * (x.t + ' ' + x.b + ' ' + x.n).split(/\s+/).length; }
+
+  // Крива: сіра «забуваємо» (CSS), потім золота MOVA — рівним пером; точки повторень спалахують, коли перо до них доходить
+  var mv = $('sci-mova'), dots = document.querySelectorAll('.sci-curve .rv'), dotTimers = [];
+  var MOVA_MS = 3200;
+  function dotFractions(){
+    var L = mv.getTotalLength(), out = [];
+    Array.prototype.forEach.call(dots, function(d){
+      var cx = +d.getAttribute('cx');
+      for(var s = 0; s <= L; s += 0.5){ var p = mv.getPointAtLength(s); if(Math.abs(p.x - cx) < .6 && p.y < 24){ out.push(s / L); return; } }
+      out.push(1);
     });
+    return out;
   }
-  fitPreviews();
-  window.addEventListener('resize', fitPreviews);
+  function drawMova(delay){
+    dotTimers.forEach(clearTimeout); dotTimers = [];
+    Array.prototype.forEach.call(dots, function(d){ d.classList.remove('on'); });
+    mv.classList.remove('go'); mv.style.animationDelay = (delay || 0) + 'ms';
+    void mv.getBoundingClientRect(); mv.classList.add('go');
+    dotFractions().forEach(function(f, n){ dotTimers.push(setTimeout(function(){ dots[n].classList.add('on'); }, (delay || 0) + f * MOVA_MS)); });
+  }
+  var sciI = 0, sciTimer = null;
+  function sciNext(){
+    var l = ORDER[sciI];
+    $('sci-days').textContent = SCI[l].d;
+    var wait = showOne($('sci-txt'), l);
+    if(sciI === 0 && sciTimer) drawMova(wait);   // нове коло мов — золота крива малюється наново
+    sciTimer = setTimeout(function(){ sciI = (sciI + 1) % ORDER.length; sciNext(); }, wait + readMs(SCI[l]));
+  }
+
+  // Вистава вступу: кроки з паузами. Клавіша «далі» (пульт) — одразу наступний крок.
+  var big = $('big-logo'), beat = 0, beatTimer = null, preloaded = false;
+  function flyLogo(){
+    var a = big.getBoundingClientRect(), b = $('small-logo').getBoundingClientRect();
+    big.style.transform = 'translate(' + ((b.left + b.width / 2) - (a.left + a.width / 2)) + 'px,' +
+      ((b.top + b.height / 2) - (a.top + a.height / 2)) + 'px) scale(' + (b.width / a.width) + ')';
+  }
+  function landLogo(){ $('small-logo').classList.add('on'); big.setAttribute('hidden', ''); }   // у SVG немає властивості .hidden — лише атрибут
+  var BEATS = [
+    function(){ return 3200; },                                     // логотип пишеться по центру (~1,8 с) і трохи сяє
+    function(){ big.classList.add('calm'); flyLogo(); return 1450; },  // зменшується й летить до слогана
+    function(){ landLogo(); showOne($('slogan'), ORDER[0]); return 5600; }   // слоган мовою сцени, рядок за рядком
+  ];
+  ORDER.slice(1).forEach(function(l){ BEATS.push(function(){ return showOne($('slogan'), l) + 5000; }); });   // решта мов, кожна — 5 с
+  BEATS.push(function(){ $('lockup').classList.add('up'); showOne($('slogan'), ORDER[0]); return 1500; });   // разом угору, знову мова сцени
+  BEATS.push(function(){                                            // велика крива й пояснення
+    $('sci').classList.add('on');
+    drawMova(2300);                    // після сірої кривої (0,5 + 1,8 с)
+    sciTimer = setTimeout(sciNext, 900);
+    setTimeout(function(){ $('go').classList.add('on'); }, 4000);
+    setTimeout(preload, 3000);         // застосунок вантажиться, поки читаємо: «Почнімо» відкриє його одразу
+    return 0;
+  });
+  function runBeat(){
+    clearTimeout(beatTimer);
+    if(beat >= BEATS.length) return;
+    var ms = BEATS[beat++]();
+    if(ms) beatTimer = setTimeout(runBeat, ms);
+  }
+  function skip(){
+    if(beat < BEATS.length) runBeat(); else start(lang);   // пропущений політ логотипа завершує наступний крок (landLogo)
+  }
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+    landLogo(); showOne($('slogan'), ORDER[0]); $('lockup').classList.add('up');
+    beat = BEATS.length - 1; runBeat();
+  } else runBeat();
+  document.addEventListener('keydown', function(e){
+    if($('intro').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+    if(['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].indexOf(e.key) < 0) return;
+    if(e.key === 'Enter' && document.activeElement && document.activeElement.tagName === 'BUTTON') return;   // Enter на кнопці — сама кнопка
+    e.preventDefault(); skip();
+  });
+  $('go').onclick = function(){ start(lang); };
   texts();
 
   // Що показуємо: 'lesson' — демо-урок з усіма вправами, 'tour' — «Як користуватися» (вогонь, друзі, налаштування…)
   // Кнопки режимів однакові (без позначки обраного) — ведучий і так бачить, що зараз іде
   var mode = 'lesson';
   function markMode(m){ mode = m; }
+  function preload(){
+    if(preloaded) return; preloaded = true;
+    app.src = APP_URL + 'stage=1&ui=' + lang + tags;
+  }
   // 2. Урок
   function start(l){
     lang = l; texts();
-    $('previews').textContent = '';   // превʼю більше не потрібні — звільняємо пам'ять
-    $('intro').hidden = true; $('main').hidden = false;
-    clearInterval(sciTimer);
+    clearTimeout(beatTimer); clearTimeout(sciTimer); dotTimers.forEach(clearTimeout);
+    $('intro').hidden = true; $('main').classList.remove('pre');
     langButtons($('langs'), switchLang);
-    clearTimeout(pvTimer); queue = [];
     markMode(mode);
-    app.src = APP_URL + 'stage=1&ui=' + l + (mode === 'tour' ? '&mode=tour' : '') + tags;   // застосунок почне з туру після вибору курсу
+    preload();
   }
   function post(msg){ try{ msg.mova = 1; app.contentWindow.postMessage(msg, location.origin); }catch(e){} }
   function switchLang(l){
@@ -444,11 +509,7 @@ button{font:inherit;cursor:pointer}
   window.addEventListener('message', function(e){
     if(e.origin !== location.origin || !e.data || !e.data.mova) return;
     var d = e.data;
-    if(e.source !== app.contentWindow){
-      // від превʼю — лише «вправу показано» (черга завантаження)
-      if(d.type === 'ready') previewReady(e.source);
-      return;
-    }
+    if(e.source !== app.contentWindow) return;
     if(d.type === 'qrsvg'){
       $('qr-mini-svg').innerHTML = typeof d.qr === 'string' ? d.qr : '';   // SVG QR, згенерований застосунком
       $('qr-mini').hidden = false;
