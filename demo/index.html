@@ -11,15 +11,14 @@
   mova.now/demo — демонстрація MOVA в школі чи на курсах (проектор, чужий комп'ютер).
 
   Широкий екран (проектор, ноутбук) — «сцена»:
-    1. Старт — вступ без кліків: великий логотип пишеться по центру й зменшується до слогана, слоган
-       чотирма мовами по черзі, потім усе вгору, а по центру — велика крива забування з поясненням
-       (мови по колу, час — за довжиною тексту). Тим часом застосунок тихо підвантажується.
-       Маленька кнопка внизу праворуч (або → / Пробіл / Enter на пульті) — почати демо мовою сцени;
-       мову можна змінити вже на екрані уроку.
+    1. Старт — вступ, яким керує ведучий (кроки — коментар «1. старт» у стилях): логотип, слоган
+       трьома мовами (de, en, uk — одночасно, рядок під рядком), велика крива забування з яблуком,
+       для A2+ — думки трьома мовами разом. Тим часом застосунок тихо підвантажується.
+       Маленька стрілка внизу праворуч (або → / Пробіл / Enter на пульті) — почати демо.
     2. Урок: телефон по центру (справжній застосунок у рамці), ліворуч — логотип і невелика назва
        поточної вправи; уздовж правого краю (врівень з кнопкою «на весь екран») — компактне меню
-       ведучого: «Вправи» / «Як користуватися» і мови de/uk/en/ru, а в правому нижньому куті — QR.
-       Типово все німецькою (?lang= — інша мова на старті).
+       ведучого — іконки без тексту завбільшки з неї: урок / як користуватися, прапорці de/en/uk;
+       у правому нижньому куті — QR. Застосунок типово англійською (?lang= — інша мова на старті).
     3. Фінал: QR на встановлення на всю ширину, «Ще раз» — знову вибір курсу.
   Вузький / вертикальний екран (телефон, планшет) — одразу застосунок у демо-режимі, без рамки.
 
@@ -46,12 +45,12 @@ button{font:inherit;cursor:pointer}
 /* 1. старт — вступ, яким керує ведучий (клік мишею будь-де, або → / Пробіл / Enter / PageDown на пульті):
    0) логотип стоїть по центру й чекає (аудиторія затихає);
    клік → логотип пишеться «від руки», зменшується до слогана, слоган друкується (як у застосунку)
-          мовами de → uk → en → ru → de, тоді слоган гасне, а логотип іде в лівий верхній кут —
+          трьома мовами одночасно (de, en, uk — рядок під рядком), тоді слоган гасне, а логотип іде в лівий верхній кут —
           туди ж і такого ж розміру, як на екрані уроку (перехід у демо — без стрибка); з'являється великий графік;
    клік → яблуко «der Apfel» (звук) і сіра крива: без повторення блякнуть і малюнок, і слово (ще й розмивається);
    клік → «зубріння»: 6 разів «der Apfel» за один день (тонка біла крива) — і все одно забули;
    клік → MOVA: золота крива, 4 рознесені повторення — «der Apfel», і яблуко знову яскраве;
-   A2+: ще два кліки — одна думка на слайд, в один рядок (мови по колу); A1 — без тексту.
+   A2+: ще два кліки — одна думка на слайд, трьома мовами разом, кожна в один рядок; A1 — без тексту.
    Крапки біля стрілки — скільки кліків лишилось (для ведучого).
    Наступний клік (або маленька стрілка внизу праворуч) — демо. Клік під час руху — одразу кінець цього кроку. */
 #intro{position:fixed;inset:0}
@@ -77,16 +76,17 @@ button{font:inherit;cursor:pointer}
    піднімаємо логотип на 10 % висоти: низ MOVA — між базовою лінією й хвостиками, стрілка трохи вище тексту.
    flyLogo міряє вже зсунутий логотип, тож великий летить точно сюди */
 .lockup .intro-logo.on{visibility:visible}
-/* слоган: невидимі рядки всіх мов задають розмір (логотип не стрибає), поверх — рядки, що друкуються */
+/* слоган: три мови одночасно, по рядку на мову, друкуються одна за одною — зверху німецька (головна, більша),
+   під нею англійська й українська (менші, приглушені). У кожному рядку перша половина — золота.
+   Невидима копія (.sl-size) задає розмір — логотип не зсувається, поки текст друкується */
 .slogan{display:grid;font-weight:800;font-size:5vh;line-height:1.2}
 .slogan > *{grid-area:1 / 1}
-.sl-size{visibility:hidden;display:grid}
-.sl-size > div{grid-area:1 / 1}
-.sl-size div,#sl-type .ln{white-space:nowrap}
+.sl-size{visibility:hidden}
 #sl-type{transition:opacity .5s ease}
 #sl-type.out{opacity:0}
-#sl-type .ln{display:block;position:relative}
-#sl-type .ln:first-child{color:var(--gold)}
+.slogan .ln{display:block;position:relative;white-space:nowrap}
+.slogan .ln .g{color:var(--gold)}
+.slogan .ln + .ln{font-size:.66em;color:rgba(255,255,255,.75);margin-top:.45em}
 .caret{position:absolute;left:0;top:.14em;bottom:.1em;width:.07em;background:var(--gold);opacity:0;pointer-events:none}   /* як .sp-caret у застосунку */
 /* крива забування — велика, по центру (праворуч від логотипа в куті); під нею — яблуко або слайд з однією думкою */
 .sci{position:absolute;left:50%;top:7vh;width:min(70vw,140vh);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2.5vh;
@@ -113,12 +113,16 @@ button{font:inherit;cursor:pointer}
 .apple-word{font-weight:800;font-size:6.5vh}   /* блякне й розмивається разом з малюнком (paintApple) */
 .slide{width:100%;text-align:center;opacity:0;transition:opacity .7s ease}
 .slide.on{opacity:1}
-.slide .tx{display:grid;grid-template-columns:minmax(0,1fr)}   /* колонка = ширина блоку: fitSlides() бачить, що рядок не вміщується */
-.slide .tx > div{grid-area:1 / 1;white-space:nowrap;opacity:0;transition:opacity .7s ease}
-.slide .tx > div.on{opacity:1}
-.slide .b{font-weight:700;font-size:4.6vh;line-height:1.35}
-.slide .t{font-weight:800;font-size:6vh;line-height:1.2;color:var(--gold)}   /* розмір зменшує fitSlides(), якщо рядок не вміщується */
-.slide .n{margin-top:1.6vh;font-size:2.2vh;color:var(--muted)}
+.slide .tx{display:flex;flex-direction:column;gap:1.6vh}
+/* три мови одночасно, кожна в один рядок: зверху німецька (головна), під нею англійська й українська — менші й тихіші.
+   Якщо рядок не вміщується, fitSlides() зменшує лише його шрифт */
+.slide .tx > div > div{white-space:nowrap;overflow:hidden}
+.slide .b{font-weight:700;font-size:4.6vh;line-height:1.3}
+.slide .t{font-weight:800;font-size:6vh;line-height:1.2;color:var(--gold)}
+.slide .n{margin-top:.5vh;font-size:2vh;color:var(--muted)}
+.slide .sec .b{font-size:3.2vh;color:rgba(255,255,255,.75)}
+.slide .sec .t{font-size:4vh;color:rgba(201,168,76,.8)}
+.slide .sec .n{font-size:1.8vh}
 /* до демо — маленька кругла стрілка без тексту в правому нижньому куті (зрозуміла ведучому, не відволікає) */
 #go{position:fixed;right:2.4vw;bottom:3vh;z-index:3;width:6vh;height:6vh;padding:0;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.22);
   background:transparent;color:var(--muted);border-radius:50%;opacity:0;visibility:hidden;transition:opacity 1s ease,visibility 1s,border-color .2s ease,color .2s ease}
@@ -149,20 +153,20 @@ button{font:inherit;cursor:pointer}
 /* праворуч — інструменти ведучого вздовж правого краю, врівень з кнопкою «на весь екран» (right: 2vw):
    угорі під нею — компактне меню (режим і мова), унизу в куті — QR. Нічого не тягне увагу від телефона */
 .side.right{--qrw:min(34vh,21vw)}
-#menu{position:fixed;top:calc(2vh + 3vh + 2.4vh + 4px + 3vh);right:2vw;display:flex;flex-direction:column;gap:.9vh;width:max-content;min-width:12vw}
-#menu .side-lbl{font-size:1.7vh;margin-top:1vh}
-#menu .side-lbl:first-child{margin-top:0}
-#menu .lang-btn{font-size:1.9vh;padding:.8vh 1vw;border-width:1.5px;border-radius:10px;gap:.7vw}
-#menu .lang-btn .flag{height:1.9vh;width:2.85vh}
+/* меню — стовпчик іконок без тексту, кожна завбільшки з кнопку «на весь екран» (.tbtn): режими (урок / як
+   користуватися), далі прапорці мов. Підказка — у title. Обрана мова — тонка золота рамка */
+#menu{position:fixed;top:calc(2vh + 3vh + 2.4vh + 4px + 2vh);right:2vw;display:flex;flex-direction:column;align-items:flex-end;gap:1vh}
+#menu .modes,#menu .langs{display:flex;flex-direction:column;gap:1vh}
+#menu .langs{margin-top:2vh}
+#menu .tbtn .flag{height:2.2vh;width:3.08vh;border-radius:3px}   /* 28:20, як .mf у застосунку */
+#menu .tbtn.on{border-color:rgba(201,168,76,.7)}
 .side .logo{position:absolute;top:3vh;left:3vw;height:18vh;width:18vh}
-#cap{display:flex;flex-direction:column;align-items:flex-end;gap:1.4vh;max-width:24vw}   /* підпис вправи — спокійний, головне — телефон */
-#cap-ico{width:5.5vh;height:5.5vh;color:var(--gold)}
+#cap{display:flex;flex-direction:column;align-items:flex-end;gap:1vh;max-width:20vw}   /* підпис вправи — лише орієнтир для ведучого, не головна думка: дрібно й тихо */
+#cap-ico{width:3.4vh;height:3.4vh;color:var(--gold);opacity:.8}
 #cap-ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}   /* як .mi у застосунку */
-#cap-txt{font-weight:800;font-size:3.6vh;line-height:1.2}
+#cap-txt{font-weight:700;font-size:2.3vh;line-height:1.3;color:var(--muted)}
 #cap.flash{animation:up .5s ease}
 .side-lbl{font-weight:700;font-size:2.2vh;color:var(--muted)}
-.langs{display:flex;flex-direction:column;gap:.9vh}
-.langs .lang-btn{width:100%;text-align:left}
 /* праворуч від телефона — спокійні кнопки: головне на екрані — телефон.
    Звичайна — тонка світла рамка; обрана мова — ледь помітне золото (без яскравого градієнта) */
 .side .lang-btn{border-color:rgba(255,255,255,.22);color:var(--muted)}
@@ -184,6 +188,8 @@ button{font:inherit;cursor:pointer}
 .tool-btn{border:2px solid rgba(255,255,255,.35);background:transparent;color:var(--white);border-radius:14px;padding:1.2vh 1.4vw;font-weight:700;font-size:2.2vh;display:inline-flex;align-items:center;gap:.8vw}
 .tool-btn svg{width:3vh;height:3vh}
 .tool-btn:hover{border-color:var(--gold);color:var(--gold)}
+.tbtn{width:calc(2.8vw + 3vh + 4px);height:calc(2.4vh + 3vh + 4px);padding:0;justify-content:center;gap:0}   /* той самий розмір, що в #fs-btn */
+.tbtn svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #fs-btn{position:fixed;top:2vh;right:2vw;z-index:5}
 /* 3. фінал */
 #final{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;gap:6vw;padding:4vh 6vw;background:var(--forest)}
@@ -223,7 +229,7 @@ button{font:inherit;cursor:pointer}
 
 <!-- Логотип MOVA (той самий, що на екрані вибору мови) — лінії вставляє скрипт нижче (LOGO) -->
 
-<button id="fs-btn" class="tool-btn" type="button" aria-label="Fullscreen" title="Fullscreen">
+<button id="fs-btn" class="tool-btn tbtn" type="button" aria-label="Fullscreen" title="Fullscreen">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
 </button>
 
@@ -330,13 +336,11 @@ button{font:inherit;cursor:pointer}
   <div class="phone"><iframe id="app" title="MOVA" allow="autoplay; microphone; fullscreen"></iframe></div>
   <div class="side right">
     <div id="menu">
-    <div class="side-lbl" id="mode-lbl"></div>
-    <div class="modes" id="modes">
-      <button type="button" class="lang-btn" data-m="lesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span></span></button>
-      <button type="button" class="lang-btn" data-m="tour"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg><span></span></button>
-    </div>
-    <div class="side-lbl" id="lang-lbl"></div>
-    <div class="langs" id="langs"></div>
+      <div class="modes" id="modes">
+        <button type="button" class="tool-btn tbtn" data-m="lesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></button>
+        <button type="button" class="tool-btn tbtn" data-m="tour"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg></button>
+      </div>
+      <div class="langs" id="langs"></div>
     </div>
     <!-- QR на встановлення — весь час; дотик — великий QR на весь екран (як фінал, з ✕) -->
     <button id="qr-mini" class="qr-box" type="button" hidden><span class="qr-svg" id="qr-mini-svg"></span><span id="qr-lbl"></span></button>
@@ -361,19 +365,18 @@ button{font:inherit;cursor:pointer}
 <script>
 (function(){
   if(innerWidth < 900 || innerWidth < innerHeight * 1.2) return;   // перенаправлено вище
-  var LANGS = ['de', 'uk', 'en', 'ru'];   // той самий порядок, що в слогані вступу: спершу мова, яку вчимо
-  // Прапорці 3:2 для кнопок мов (англійська — Велика Британія, спрощено)
+  var LANGS = ['de', 'en', 'uk'];   // той самий порядок, що у фразах вступу; російську прибрано (україномовні й російськомовні розуміють українську)
+  // Прапорці — ті самі SVG, що в застосунку (MOVA_FLAGS / movaFlag в index_full.html, viewBox 28×20), не емодзі й не свої
   var FLAGS = {
-    uk: '<rect width="30" height="10" fill="#0057b7"/><rect y="10" width="30" height="10" fill="#ffd700"/>',
-    en: '<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#c8102e" stroke-width="3.4"/>',
-    de: '<rect width="30" height="6.67" fill="#000"/><rect y="6.67" width="30" height="6.67" fill="#dd0000"/><rect y="13.33" width="30" height="6.67" fill="#ffce00"/>',
-    ru: '<rect width="30" height="6.67" fill="#fff"/><rect y="6.67" width="30" height="6.67" fill="#0039a6"/><rect y="13.33" width="30" height="6.67" fill="#d52b1e"/>'
+    de: '<rect width="28" height="6.7" fill="#1f1f1f"/><rect y="6.6" width="28" height="6.8" fill="#d6402f"/><rect y="13.3" width="28" height="6.7" fill="#f2b830"/>',
+    en: '<rect width="28" height="20" fill="#24408e"/><path d="M0 0 28 20M28 0 0 20" stroke="#fff" stroke-width="4.2"/><path d="M0 0 28 20M28 0 0 20" stroke="#cf2e3a" stroke-width="1.5"/><path d="M14 0v20M0 10h28" stroke="#fff" stroke-width="6.6"/><path d="M14 0v20M0 10h28" stroke="#cf2e3a" stroke-width="3.6"/>',
+    uk: '<rect width="28" height="10.1" fill="#2f6bb6"/><rect y="10" width="28" height="10" fill="#f4c62e"/>'
   };
-  function langBtn(l, onPick){
+  function langBtn(l, onPick){   // лише прапорець у рамці розміром з «на весь екран»; назва — у підказці
     var b = document.createElement('button');
-    b.type = 'button'; b.className = 'lang-btn' + (l === lang ? ' on' : ''); b.dataset.l = l;
-    b.innerHTML = '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">' + FLAGS[l] + '</svg><span></span>';
-    b.lastChild.textContent = NAMES[l];
+    b.type = 'button'; b.className = 'tool-btn tbtn' + (l === lang ? ' on' : ''); b.dataset.l = l;
+    b.innerHTML = '<svg class="flag" viewBox="0 0 28 20" aria-hidden="true">' + FLAGS[l] + '</svg>';
+    b.title = NAMES[l]; b.setAttribute('aria-label', NAMES[l]);
     b.onclick = function(){ onPick(l); };
     return b;
   }
@@ -387,7 +390,7 @@ button{font:inherit;cursor:pointer}
   };
   var qs = new URLSearchParams(location.search);
   var lang = qs.get('lang');
-  if(LANGS.indexOf(lang) < 0) lang = 'de';   // типово — німецькою (групи вчать німецьку); інша мова — ?lang= або перемикач на екрані уроку
+  if(LANGS.indexOf(lang) < 0) lang = 'en';   // застосунок на екрані уроку — типово англійською: так його розуміє найбільше людей; інша — ?lang= або прапорець
   var tags = window._demoTags ? '&' + window._demoTags : '';
   // Одна адреса застосунку на всі телефони цього показу (свої параметри — після #, їх переносить сам
   // застосунок): index.html вантажиться один раз, решта телефонів бере його з кешу браузера.
@@ -406,27 +409,23 @@ button{font:inherit;cursor:pointer}
   function texts(){
     var x = TX[lang];
     document.documentElement.lang = lang;
-    $('lang-lbl').textContent = x.lang;
-    $('mode-lbl').textContent = x.mode;
-    Array.prototype.forEach.call(document.querySelectorAll('[data-m] span'), function(sp){ sp.textContent = sp.parentNode.dataset.m === 'tour' ? x.m2 : x.m1; }); $('qr-lbl').textContent = x.qr;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-m]'), function(b){ var v = b.dataset.m === 'tour' ? x.m2 : x.m1; b.title = v; b.setAttribute('aria-label', v); });
+    $('qr-lbl').textContent = x.qr;
   }
   function langButtons(box, onPick){
     box.textContent = '';
     LANGS.forEach(function(l){ box.appendChild(langBtn(l, onPick)); });
   }
-  function markLang(){ Array.prototype.forEach.call(document.querySelectorAll('#langs .lang-btn'), function(b){ b.classList.toggle('on', b.dataset.l === lang); }); }
+  function markLang(){ Array.prototype.forEach.call(document.querySelectorAll('#langs button'), function(b){ b.classList.toggle('on', b.dataset.l === lang); }); }
 
   // 1. Старт. Вступ, яким керує ведучий: кроки STEPS, «далі» — клік будь-де або клавіша пульта.
-  var SLOGAN_ORDER = ['de', 'uk', 'en', 'ru', 'de'];   // німецька — мова, яку вчимо: нею починаємо й закінчуємо
-  var SLIDE_LANGS = ['de', 'uk', 'en', 'ru'];
-  // Одна думка на слайд (лише A2+), кожна в один рядок. Спершу — що отримуємо (щойно бачили: «зубріння» 6 разів — забули,
-  // MOVA 4 рази — пам'ятаємо), потім — як це працює, з науковою приміткою. Без обіцянок «швидко» (Ebbinghaus, 1885).
+  var PHRASE_LANGS = ['de', 'en', 'uk'];   // фрази вступу — три мови одночасно, один рядок під одним: спершу мова, яку вчимо
+  // Одна думка на слайд (лише A2+), кожна мова — в один рядок. Спершу — що отримуємо (щойно бачили: «зубріння» 6 разів —
+  // забули, MOVA 4 рази — пам'ятаємо), потім — як це працює, з науковою приміткою. Без обіцянок «швидко» (Ebbinghaus, 1885).
   var SLIDES = [
-    { t: { de: 'Länger behalten — weniger wiederholen', uk: 'Пам’ятаємо довше — повторюємо менше', en: 'Remember longer — repeat less', ru: 'Помним дольше — повторяем меньше' } },
-    { b: { de: 'MOVA bringt ein Wort zurück, bevor es uns entgleitet.', uk: 'MOVA повертає слово, коли воно починає вислизати.',
-           en: 'MOVA brings a word back as it starts to slip away.', ru: 'MOVA возвращает слово, когда оно начинает ускользать.' },
-      n: { de: 'Verteiltes Wiederholen — erforscht seit 1885', uk: 'Інтервальні повторення — метод, який досліджують з 1885 року',
-           en: 'Spaced repetition — studied since 1885', ru: 'Интервальные повторения — метод, который изучают с 1885 года' } }
+    { t: { de: 'Länger behalten — weniger wiederholen', en: 'Remember longer — repeat less', uk: 'Пам’ятаємо довше — повторюємо менше' } },
+    { b: { de: 'MOVA bringt ein Wort zurück, bevor es uns entgleitet.', en: 'MOVA brings a word back as it starts to slip away.', uk: 'MOVA повертає слово, коли воно починає вислизати.' },
+      n: { de: 'Verteiltes Wiederholen — erforscht seit 1885', en: 'Spaced repetition — studied since 1885', uk: 'Інтервальні повторення — метод, який досліджують з 1885 року' } }
   ];
   var APFEL = 'https://audio.mova.now/audio/Deutsch-A1/de/090/caf/caf_011_term_de_090.mp3';   // getAudioUrl() застосунку для caf_011, поле term
   var big = $('big-logo'), timers = [], apfel = null;
@@ -444,21 +443,18 @@ button{font:inherit;cursor:pointer}
   markLevel();
 
   // ── Слоган: друк, як на заставці застосунку (movaTypeLines в index_full.html): літери з'являються по одній,
-  //    курсор стрибає за ними, на останньому рядку двічі блимає й гасне
-  SLOGAN_ORDER.slice(0, 4).forEach(function(l){
-    var d = document.createElement('div'); d.innerHTML = '<div></div><div></div>';
-    d.children[0].textContent = TX[l].s1; d.children[1].textContent = TX[l].s2;
-    $('sl-size').appendChild(d);
-  });
-  function typeLines(box, l, still){
-    box.textContent = ''; box.lang = l;
-    var CPS = 22, step = 1000 / CPS, PAUSE = 350, t = 250;
-    var canAnim = !still && typeof Element.prototype.animate === 'function';
-    [TX[l].s1, TX[l].s2].forEach(function(txt, li){
-      var ln = document.createElement('span'); ln.className = 'ln';
+  //    курсор стрибає за ними, на останньому рядку двічі блимає й гасне. Рядок на мову (de, en, uk),
+  //    друкуються один за одним і лишаються на екрані; перша половина рядка — золота
+  function buildSlogan(box, animate){
+    box.textContent = '';
+    var CPS = 24, step = 1000 / CPS, PAUSE = 450, t = 250;
+    var canAnim = animate && typeof Element.prototype.animate === 'function';
+    PHRASE_LANGS.forEach(function(l, li){
+      var ln = document.createElement('span'); ln.className = 'ln'; ln.lang = l;
+      var txt = TX[l].s1 + ' ' + TX[l].s2, gold = TX[l].s1.length;
       var els = [], times = [];
-      Array.from(txt).forEach(function(c){
-        var ch = document.createElement('span'); ch.textContent = c; ln.appendChild(ch);
+      Array.from(txt).forEach(function(c, i){
+        var ch = document.createElement('span'); ch.textContent = c; if(i < gold) ch.className = 'g'; ln.appendChild(ch);
         els.push(ch); times.push(t); t += step;
       });
       box.appendChild(ln);
@@ -470,21 +466,18 @@ button{font:inherit;cursor:pointer}
       caret.animate(els.map(function(ch, i){
         return { transform: 'translateX(' + (ch.offsetLeft + ch.offsetWidth).toFixed(1) + 'px)', offset: (times[i] - t0) / span, easing: 'step-end' };
       }), { duration: span, delay: t0, fill: 'both' });
-      var pts = li === 1 ? [[0, 0], [t0, 1], [tl + 400, 0], [tl + 600, 1], [tl + 1000, 0], [tl + 1200, 0]]
-                         : [[0, 0], [t0, 1], [tl + step + PAUSE, 0], [tl + step + PAUSE + 10, 0]];
+      var last = li === PHRASE_LANGS.length - 1;
+      var pts = last ? [[0, 0], [t0, 1], [tl + 400, 0], [tl + 600, 1], [tl + 1000, 0], [tl + 1200, 0]]
+                     : [[0, 0], [t0, 1], [tl + step + PAUSE, 0], [tl + step + PAUSE + 10, 0]];
       var end = pts[pts.length - 1][0];
       caret.animate(pts.map(function(p){ return { opacity: p[1], offset: p[0] / end, easing: 'step-end' }; }), { duration: end, fill: 'forwards' });
     });
     return canAnim ? t - PAUSE : 0;
   }
-  function sloganAt(i){
-    var box = $('sl-type'), l = SLOGAN_ORDER[i], last = i === SLOGAN_ORDER.length - 1;
-    var go = function(){
-      box.classList.remove('out');
-      var typed = typeLines(box, l);
-      later(last ? toCorner : function(){ sloganAt(i + 1); }, typed + (last ? 1500 : 3000));   // 3 с — прочитати; остання (de) — і в кут
-    };
-    if(i === 0) go(); else { box.classList.add('out'); later(go, 550); }
+  buildSlogan($('sl-size'), false);   // невидима копія — розмір
+  function typeSlogan(){
+    var typed = buildSlogan($('sl-type'), true);
+    later(toCorner, typed + 3500);   // 3,5 с — дочитати всі три рядки, потім логотип у кут
   }
 
   // ── Логотип: FLIP великого логотипа на місце малого поруч зі слоганом
@@ -512,7 +505,7 @@ button{font:inherit;cursor:pointer}
   }
   // Думка — в один рядок: якщо не вміщується в ширину блоку, шрифт зменшується рівно настільки, щоб вмістилась
   function fitSlides(){
-    Array.prototype.forEach.call(document.querySelectorAll('.slide .t, .slide .b'), function(el){
+    Array.prototype.forEach.call(document.querySelectorAll('.slide .t, .slide .b, .slide .n'), function(el){
       el.style.fontSize = '';
       if(el.scrollWidth > el.clientWidth) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * el.clientWidth / el.scrollWidth * .98).toFixed(1) + 'px';
     });
@@ -578,13 +571,13 @@ button{font:inherit;cursor:pointer}
     later(function(){ els.forEach(function(x){ x.style.transition = ''; }); }, 600);
   }
 
-  // ── Слайди «одна думка»: мови по колу (de → uk → en → ru), час — за довжиною речення
-  var slideTimer = null;
+  // ── Слайди «одна думка»: три мови одночасно — німецька (головна), англійська, українська
+  var slideTimer = null;   // лишено для start(): мови більше не змінюються по колу
   SLIDES.forEach(function(sd){
     var el = document.createElement('div'); el.className = 'slide';
     el.innerHTML = '<div class="tx"></div>';
-    SLIDE_LANGS.forEach(function(l){
-      var d = document.createElement('div'); d.lang = l; d.dataset.l = l;
+    PHRASE_LANGS.forEach(function(l, li){
+      var d = document.createElement('div'); d.lang = l; if(li) d.className = 'sec';
       ['t', 'b', 'n'].forEach(function(k){
         if(!sd[k]) return;
         var x = document.createElement('div'); x.className = k; x.textContent = sd[k][l]; d.appendChild(x);
@@ -594,30 +587,18 @@ button{font:inherit;cursor:pointer}
     $('apple').parentNode.appendChild(el);
   });
   function showSlide(k){
-    clearTimeout(slideTimer);
     $('apple').classList.remove('on');
-    var slides = document.querySelectorAll('.slide');
-    Array.prototype.forEach.call(slides, function(s, n){ s.classList.toggle('on', n === k); });
-    var tx = slides[k].firstChild, j = 0;
-    (function cycle(){
-      var cur = tx.querySelector('.on'), d = tx.children[j];
-      if(cur && cur !== d) cur.classList.remove('on');
-      slideTimer = setTimeout(function(){
-        d.classList.add('on');
-        var words = d.textContent.split(/\s+/).length;
-        slideTimer = setTimeout(function(){ j = (j + 1) % SLIDE_LANGS.length; cycle(); }, 2200 + 380 * words);
-      }, cur && cur !== d ? 700 : 0);
-    })();
+    Array.prototype.forEach.call(document.querySelectorAll('.slide'), function(s, n){ s.classList.toggle('on', n === k); });
   }
 
   // ── Кроки. busy — крок ще рухається: «далі» спершу доводить його до кінця, наступний — новим кліком
   var STEPS = [
-    { go: function(){                                   // логотип → слоган чотирма мовами → логотип у кут, графік
+    { go: function(){                                   // логотип → слоган трьома мовами → логотип у кут, графік
         $('lvl').classList.add('gone');
         apfel = new Audio(APFEL); apfel.preload = 'auto';
         big.classList.remove('still');                  // знову вмикає анімацію «від руки» з заставки
         later(function(){ big.classList.add('calm'); flyLogo(); }, 2600);
-        later(function(){ landLogo(); sloganAt(0); }, 4050);
+        later(function(){ landLogo(); typeSlogan(); }, 4050);
       },
       finish: function(){ $('slogan').classList.add('out'); logoToCorner(true); showSci(); } },
     { go: function(){ appleFresh(); later(function(){ runPen($('sci-pen'), true, done); }, 1300); },          // сіра крива: забуваємо
@@ -688,7 +669,7 @@ button{font:inherit;cursor:pointer}
   }
   $('qr-mini').onclick = function(){ post({ type: 'qr' }); };
   // «Вправи» / «Як користуватися»: застосунок сам переходить у потрібний режим (якщо курс ще не обрано — після вибору)
-  Array.prototype.forEach.call(document.querySelectorAll('#modes .lang-btn'), function(b){
+  Array.prototype.forEach.call(document.querySelectorAll('#modes button'), function(b){
     b.onclick = function(){ markMode(b.dataset.m); post({ type: 'mode', mode: b.dataset.m }); };
   });
 
