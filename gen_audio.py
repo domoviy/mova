@@ -225,7 +225,7 @@ COURSES = [
     'Deutsch-C1',
     'Leben-in-Deutschland',
     'Deutsch-C1-Beruf',
-    'Deutsch-Medizin',   # курс у розробці (debugOnly): озвучується лише de 100 % (AUDIO_CONFIG курсу)
+    'Deutsch-C1-Medizin',   # курс у розробці (debugOnly): озвучується лише de 100 % (AUDIO_CONFIG курсу)
 ]
 
 # Курси, у яких озвучується var QUIZ (запитання + правильна відповідь).
