@@ -2009,6 +2009,11 @@ def r2_mark_manifests(course, mkey):
         if f.exists():
             _R2_PENDING_MANIFESTS.add(_audio_rel(f))
 
+def _r2_timeout_for(n):
+    """Час на одну заливку/видалення: TTS_R2_TIMEOUT вистачає на пачку з 20 файлів, а для
+    тисяч файлів (копії варіантів голосів, масове прибирання) — ~0,1 с на файл зверху."""
+    return max(R2_TIMEOUT, 60 + 0.1 * n)
+
 def _rclone_copy_list(rel_paths, cache_control):
     if not rel_paths:
         return
@@ -2020,9 +2025,10 @@ def _rclone_copy_list(rel_paths, cache_control):
         subprocess.run([
             "rclone", "copy", str(AUDIO_ROOT), R2_DEST,
             "--files-from-raw", list_file, "--no-traverse", "--checksum",
-            "--transfers", "8", "--retries", "3", "--low-level-retries", "10",
+            "--transfers", "32" if len(rel_paths) > 200 else "8",
+            "--retries", "3", "--low-level-retries", "10",
             "--header-upload", f"Cache-Control: {cache_control}",
-        ], check=True, timeout=R2_TIMEOUT)
+        ], check=True, timeout=_r2_timeout_for(len(rel_paths)))
     finally:
         os.unlink(list_file)
 
@@ -2037,8 +2043,9 @@ def _rclone_delete_list(rel_paths):
         subprocess.run([
             "rclone", "delete", R2_DEST,
             "--files-from-raw", list_file, "--no-traverse",
+            "--checkers", "32" if len(rel_paths) > 200 else "8",
             "--retries", "3", "--low-level-retries", "10",
-        ], check=True, timeout=R2_TIMEOUT)
+        ], check=True, timeout=_r2_timeout_for(len(rel_paths)))
     finally:
         os.unlink(list_file)
 
@@ -2671,9 +2678,12 @@ async def worker_task(task, semaphore, stats, lock, total_tasks):
             if stats["batch_counter"] >= COMMIT_LIMIT:
                 try:
                     save_batch(stats["batch_counter"])
-                    stats["batch_counter"] = 0
                 except Exception as e:
                     print(f"⚠️  Проміжне збереження пачки ({STORAGE}) не вдалося: {e} — спробуємо знову на наступній пачці або в кінці роботи.", flush=True)
+                # Лічильник обнуляємо й після невдачі: незалиті файли лишаються в черзі
+                # (_R2_PENDING_*), а наступна спроба буде через COMMIT_LIMIT файлів, а не
+                # на кожному файлі (інакше кожен файл чекав би повний таймаут заливки).
+                stats["batch_counter"] = 0
 
         if DELAY_SEC > 0:
             await asyncio.sleep(DELAY_SEC)
@@ -3622,6 +3632,17 @@ async def main():
     # прибирання варіантів, чиї звичайні файли вже актуальні. Копії без джерела — на синтез.
     tasks.extend(run_voice_copies())
     run_variant_prunes()
+    # Копії й прибирання дають тисячі файлів у черзі R2 — заливаємо їх одразу, до синтезу,
+    # з часом, розрахованим на їхню кількість. Інакше вся ця гора йшла б із першою пачкою
+    # синтезу (20 файлів) і не вкладалась би в її таймаут. Невдача не зупиняє прогін:
+    # черга лишається й піде з наступними пачками або у фінальному збереженні.
+    if STORAGE != 'git' and (len(_R2_PENDING_FILES) + len(_R2_PENDING_DELETES)) > COMMIT_LIMIT * 5:
+        print(f"— [R2] Заливаю наперед: {len(_R2_PENDING_FILES)} файлів, {len(_R2_PENDING_MANIFESTS)} маніфестів, "
+              f"видалення {len(_R2_PENDING_DELETES)} файлів...", flush=True)
+        try:
+            save_batch(0)
+        except Exception as e:
+            print(f"⚠️  Заливка наперед ({STORAGE}) не вдалася: {e} — повторимо з пачками синтезу.", flush=True)
 
     tasks.sort(key=sort_key)
 
