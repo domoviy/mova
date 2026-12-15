@@ -158,9 +158,16 @@ jobs:
 
       # Порожній rclone.conf: сховище 'r2' задається змінними RCLONE_CONFIG_R2_* (вище), а без
       # файлу rclone на КОЖЕН виклик пише NOTICE «Config file ... not found - using defaults».
+      # Ставимо готову програму з офіційного архіву, а не через install.sh: той наприкінці
+      # запускає mandb (перебудова довідки всього раннера) — зайві ~10–30 с і десятки
+      # попереджень про чужі сторінки довідки в лозі. Версія та сама (rclone-current).
       - name: Install rclone
         run: |
-          curl -fsSL https://rclone.org/install.sh | sudo bash
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o rclone.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q rclone.zip
+          sudo install -m 755 rclone-*-linux-amd64/rclone /usr/local/bin/rclone
+          rclone version | head -1
           mkdir -p ~/.config/rclone && touch ~/.config/rclone/rclone.conf
 
       # Якщо ключі R2 не підхопились — падаємо тут, до генерації, з явною помилкою.
