@@ -1005,20 +1005,26 @@ def trim_wanted(course, internal_cat):
 
 # ── Голоси персонажів для карток слів (VOCAB) ──────────────────
 # Для курсів із TTS_VOICES_COURSES (через кому або "all") поля VOICED_FIELDS мовою курсу
-# (PRIMARY_LANG) озвучуються ще й голосом ПЕРСОНАЖА, ПРИЗНАЧЕНОГО КАРТЦІ полем spk:
-#   <id>_<поле>-<персонаж>_<мова>_<швидкість>.mp3, напр. aln_001_term-w_anna_de_100.mp3
-# (персонаж — id без мовного префікса: de_w_anna → w_anna). Звичайний файл <id>_<поле>_…
-# (голос із VOICE_MAPPING) лишається: його грають старі версії застосунку й він — запасний.
-# Застосунок бачить у маніфесті, які варіанти є (vocabVoiceVariant в index.html).
+# (PRIMARY_LANG) озвучуються голосом ПЕРСОНАЖА, ПРИЗНАЧЕНОГО КАРТЦІ полем spk, — у ЗВИЧАЙНОМУ
+# файлі <id>_<поле>_<мова>_<швидкість>.mp3 (схема з 16.12.2026: один файл на поле, без дубля
+# голосом за замовчуванням). Змінився spk — змінився голос, отже й хеш: файл перегенерується
+# під тією самою назвою. Хто читає файл, застосунок бере з card.spk (vocabFieldSpeaker).
+# Стара схема (до 16.12.2026) мала окремі варіанти <id>_<поле>-<персонаж>_<мова>_<швидкість>.mp3
+# (персонаж — id без мовного префікса: de_w_anna → w_anna) поруч зі звичайним файлом. Перехід:
+#   • якщо варіант потрібного персонажа вже є в маніфесті з тим самим значенням — його mp3 і
+#     .words.json КОПІЮЮТЬСЯ під звичайну назву без нового синтезу (run_voice_copies);
+#   • варіант прибирається, щойно звичайний файл став актуальним (prune_stale_voice_variants);
+#   • поки звичайний файл ще старий (голос за замовчуванням), варіант лишається — застосунок
+#     (vocabVoiceVariant) грає його, тож голос і персонаж на екрані збігаються весь час.
 #
 # Поле картки spk (схема з 27.11.2026, план .claude/plans/audio-voices-plan.md):
 #   spk: {term: 'de_w_julia', def: 'de_m_max'} — term читає Julia (а з нею forms і short:
 #        одна людина називає слово й пояснює його), приклад def — Max; def2…def8 — свої ключі.
 #   spk: 'de_w_julia'                 — один персонаж на всі поля картки.
 #   spk: 'w' / 'm' / список           — лише ці персонажі (стара схема; генерує кожного зі списку).
-#   Немає spk (або для поля нічого не призначено) — варіантів голосами персонажів НЕ генеруємо:
-#   поле звучить звичайним файлом, голосом за замовчуванням (VOICE_MAPPING). Варіанти, яких
-#   за цією схемою не має бути, прибирає prune_stale_voice_variants (у межах TTS_PRUNE_MAX).
+#   Немає spk (або для поля нічого не призначено) — звичайний файл голосом за замовчуванням
+#   (VOICE_MAPPING), як раніше.
+#   Кілька персонажів на поле (список, 'w'/'m') — файл один, читає перший із них.
 # Персонажа можна писати з мовним префіксом чи без (de_w_anna = w_anna) — схема мовно-нейтральна.
 VOICES_COURSES = {c.strip() for c in os.environ.get('TTS_VOICES_COURSES', '').split(',') if c.strip()}
 VOICED_FIELDS = tuple(f.strip() for f in os.environ.get('TTS_VOICES_FIELDS', 'term,forms,short,def,def2,def3,def4,def5,def6,def7,def8').split(',') if f.strip())
@@ -1066,6 +1072,12 @@ def card_speakers(item, field, speakers, lang):
         print(f"⚠ {item.get('id')}: spk {bad} — такого персонажа мови {lang} немає в characters.js.", flush=True)
     # Помилка в spk (персонажа нема в characters.js) — без варіантів: звучить голос за замовчуванням.
     return out
+
+def card_field_voice(item, field, speakers, lang):
+    """(suffix, edge_tts) персонажа, що читає поле картки, або None (spk не призначено —
+    голос за замовчуванням). Один файл на поле: при кількох персонажах — перший."""
+    sp = card_speakers(item, field, speakers, lang)
+    return (sp[0][0], sp[0][1]) if sp else None
 
 _MP3_BITRATES_V2_L3 = (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0)
 _MP3_SAMPLE_RATES = {2: (22050, 24000, 16000), 0: (11025, 12000, 8000)}  # MPEG-2 / MPEG-2.5
@@ -2120,76 +2132,152 @@ def prune_removed_vocab_fields(course, raw_items, primary_lang):
           f"({', '.join(f'{k}: {n}' for k, n in sorted(by_field.items()))}).", flush=True)
     return len(victims)
 
-def add_voice_variant_tasks(tasks, manifest_data, expected, item, course, audio_base, cat_lower,
-                            field, lang, cleaned, rates, primary_lang, speakers):
-    """Завдання на варіанти поля голосами персонажів (див. VOICES_COURSES). expected — множина
-    mkey, які мають існувати (для prune_stale_voice_variants)."""
-    item_id = item["id"]
-    want_timing = field_wants_timing("vocab", field, lang, primary_lang)
-    trim = trim_wanted(course, "vocab")
-    # Варіанти голосами персонажів — лише для основної (найбільшої) швидкості курсу: повільна
-    # швидкість звучить звичайним файлом (застосунок сам падає на нього, якщо варіанта нема).
-    # План — одна швидкість на курс, «Повільно» через браузер (.claude/plans/audio-voices-plan.md).
-    rates = [max(rates, key=lambda r: int(r))] if rates else rates
-    for suffix, voice, _gender in card_speakers(item, field, speakers, lang):
-        vfield = f"{field}{VOICE_VARIANT_SEP}{suffix}"
-        for rate in rates:
-            mkey = f"{course}/{lang}/{rate}/{cat_lower}/{item_id}_{vfield}_{lang}_{rate}"
-            expected.add(mkey)
-            content_hash = compute_content_hash(cleaned, voice, rate)
-            existing_value = manifest_data.get(mkey)
-            if existing_value == manifest_value(content_hash, want_timing, trim):
-                continue
-            tasks.append({
-                "id": item_id,
-                "course": course,
-                "audio_base": audio_base,
-                "internal_cat": "vocab",
-                "cat_lower": cat_lower,
-                "sub": vfield,
-                "lang": lang,
-                "rate": rate,
-                "cleaned": cleaned,
-                "voice": voice,
-                "filename": f"{item_id}_{vfield}_{lang}_{rate}.mp3",
-                "mkey": mkey,
-                "content_hash": content_hash,
-                "existing_hash": manifest_hash_part(existing_value),
-                "want_timing": want_timing,
-                "primary_lang": primary_lang
-            })
+# ── Перехід зі старої схеми варіантів (див. VOICES_COURSES) ──
+# _VOICE_COPIES — звичайні файли, які можна взяти з готового варіанта того самого персонажа
+#   (той самий текст і голос → той самий хеш), замість нового синтезу.
+# _VARIANT_PLAIN — для кожного курсу: mkey варіанта → (mkey звичайного файлу, очікуване значення)
+#   для варіантів, що відповідають поточному spk. Варіант прибирається, коли звичайний файл
+#   у маніфесті вже має очікуване значення; варіанти, яких тут нема (spk змінився, поле зникло,
+#   голоси вимкнено), — зайві одразу.
+_VOICE_COPIES = []
+_VARIANT_PLAIN = {}
+
+def _variant_mkey(course, lang, rate, cat_lower, item_id, field, suffix):
+    return f"{course}/{lang}/{rate}/{cat_lower}/{item_id}_{field}{VOICE_VARIANT_SEP}{suffix}_{lang}_{rate}"
+
+def voice_plain_task(task, manifest_data, suffix, expected_value):
+    """Задача на звичайний файл поля, яке читає персонаж suffix. Якщо в маніфесті є варіант
+    цього персонажа з тим самим значенням — замість синтезу ставить копіювання й повертає None;
+    інакше повертає задачу без змін. Також реєструє пару варіант → звичайний файл."""
+    course, lang, rate = task["course"], task["lang"], task["rate"]
+    vkey = _variant_mkey(course, lang, rate, task["cat_lower"], task["id"], task["sub"], suffix)
+    _VARIANT_PLAIN.setdefault(course, {})[vkey] = (task["mkey"], expected_value)
+    if manifest_data.get(vkey) != expected_value:
+        return task
+    folder = f"{course}/{lang}/{rate}/{task['cat_lower']}"
+    _VOICE_COPIES.append({
+        "course": course,
+        "mkey": task["mkey"],
+        "value": expected_value,
+        "src_rel": f"{folder}/{task['id']}_{task['sub']}{VOICE_VARIANT_SEP}{suffix}_{lang}_{rate}.mp3",
+        "dst_rel": f"{folder}/{task['filename']}",
+        "timing": bool(task.get("want_timing")),
+        "task": task,
+    })
+    return None
+
+def register_voice_plain(course, lang, rate, cat_lower, item_id, field, suffix, plain_mkey, expected_value):
+    """Реєструє пару варіант → звичайний файл для поля, яке вже актуальне (задачі немає)."""
+    vkey = _variant_mkey(course, lang, rate, cat_lower, item_id, field, suffix)
+    _VARIANT_PLAIN.setdefault(course, {})[vkey] = (plain_mkey, expected_value)
+
+def _rclone_download_list(rel_paths):
+    """Стягує з R2 файли (шляхи відносно AUDIO_ROOT) у локальну AUDIO_ROOT. Відсутні файли
+    не валять прогін: такі копії підуть на звичайний синтез (run_voice_copies).
+    False — не вклалося в час (тоді недокачане не синтезуємо, а відкладаємо)."""
+    if not rel_paths:
+        return True
+    import tempfile
+    with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False, encoding='utf-8') as f:
+        f.write('\n'.join(sorted(rel_paths)) + '\n')
+        list_file = f.name
+    try:
+        subprocess.run([
+            "rclone", "copy", R2_DEST, str(AUDIO_ROOT),
+            "--files-from-raw", list_file, "--no-traverse",
+            "--transfers", "32", "--retries", "3", "--low-level-retries", "10",
+        ], check=False, timeout=max(R2_TIMEOUT, 3600))
+        return True
+    except subprocess.TimeoutExpired:
+        print("⚠ [Голоси] Стягування варіантів з R2 не вклалося в час — недокачані копії "
+              "відкладено до наступного прогону (без синтезу).", flush=True)
+        return False
+    finally:
+        os.unlink(list_file)
+
+def run_voice_copies():
+    """Копіює готові варіанти голосами персонажів під звичайні назви (без синтезу).
+    Повертає задачі на синтез для тих копій, джерела яких не знайшлося."""
+    if not _VOICE_COPIES:
+        return []
+    import shutil
+    if STORAGE != 'git':
+        srcs = set()
+        for c in _VOICE_COPIES:
+            srcs.add(c["src_rel"])
+            if c["timing"]:
+                srcs.add(c["src_rel"][:-4] + ".words.json")
+        print(f"— [Голоси] Стягую з R2 {len(srcs)} файлів готових варіантів для копіювання...", flush=True)
+        downloaded = _rclone_download_list(srcs)
+    else:
+        downloaded = True
+    copied, fallback, deferred = 0, [], 0
+    for c in _VOICE_COPIES:
+        src, dst = AUDIO_ROOT / c["src_rel"], AUDIO_ROOT / c["dst_rel"]
+        src_words = src.with_suffix('.words.json')
+        if not src.exists() or (c["timing"] and not src_words.exists()):
+            if downloaded:
+                fallback.append(c["task"])
+            else:
+                deferred += 1
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, dst)
+        dst_words = dst.with_suffix('.words.json')
+        if src_words.exists():
+            shutil.copyfile(src_words, dst_words)
+        elif dst_words.exists():
+            dst_words.unlink()
+        write_to_manifest_file(c["course"], c["mkey"], c["value"])
+        r2_mark_generated(dst)
+        copied += 1
+    _VOICE_COPIES.clear()
+    print(f"— [Голоси] Скопійовано з готових варіантів: {copied}"
+          f"{f'; на синтез (джерела нема): {len(fallback)}' if fallback else ''}"
+          f"{f'; відкладено до наступного прогону: {deferred}' if deferred else ''}.", flush=True)
+    return fallback
 
 # Ключ варіанта голосом персонажа в шарді: "<cat>/<id>_<поле>-<персонаж>".
 _VOICE_VARIANT_RE = re.compile(r'^([^/]+)/(.+?)_(term|short|def\d?|forms)' + re.escape(VOICE_VARIANT_SEP) + r'([a-z]+_[a-z0-9]+)$')
 
-def prune_stale_voice_variants(course, raw_items, expected):
-    """Прибирає варіанти голосами персонажів, яких більше не має бути: курс вимкнено в
-    TTS_VOICES_COURSES, персонажа прибрано зі spk чи characters.js, поле зникло з картки.
-    Лише для карток, що Є в базі, і в межах TTS_PRUNE_MAX — як prune_removed_vocab_fields."""
+def prune_stale_voice_variants(course, raw_items):
+    """Прибирає варіанти голосами персонажів (стара схема, див. VOICES_COURSES):
+    • відповідає поточному spk — лише коли звичайний файл уже актуальний (той самий голос
+      персонажа): тоді варіант — просто дубль, ліміту немає, бо заміна вже на місці;
+    • не відповідає (spk змінився, поле зникло, голоси вимкнено) — зайвий одразу, у межах
+      TTS_PRUNE_MAX, як prune_removed_vocab_fields.
+    Лише для карток, що Є в базі."""
     global _PRUNED_TOTAL
     if not PRUNE_ENABLED:
         return 0
     store = STORES[course]
+    plain = _VARIANT_PLAIN.get(course, {})
     ids = {it.get("id") for it in raw_items if _is_vocab_item(it)}
-    victims = []
+    dupes, stale = [], []
     for (lang, rate), shard in store.shards.items():
         for key in list(shard):
             m = _VOICE_VARIANT_RE.match(key)
             if not m or m.group(2) not in ids:
                 continue
             mkey = f"{course}/{lang}/{rate}/{key}_{lang}_{rate}"
-            if mkey not in expected:
-                victims.append((mkey, lang, rate, key))
+            pair = plain.get(mkey)
+            if pair is None:
+                stale.append((mkey, lang, rate, key))
+            elif store.get(pair[0]) == pair[1]:
+                dupes.append((mkey, lang, rate, key))
+    if len(stale) > PRUNE_MAX:
+        print(f"⚠ [{course}] Голоси персонажів: {len(stale)} варіантів не відповідають spk — більше за ліміт "
+              f"TTS_PRUNE_MAX={PRUNE_MAX}. Їх не видалено (перевірте TTS_VOICES_COURSES/spk або підніміть ліміт).", flush=True)
+        stale = []
+    victims = dupes + stale
     if not victims:
         return 0
-    if len(victims) > PRUNE_MAX:
-        print(f"⚠ [{course}] Голоси персонажів: {len(victims)} зайвих варіантів — більше за ліміт "
-              f"TTS_PRUNE_MAX={PRUNE_MAX}. Нічого не видалено (перевірте TTS_VOICES_COURSES/spk або підніміть ліміт).", flush=True)
-        return 0
     audio_base = AUDIO_ROOT / course
+    removed = 0
     for mkey, lang, rate, key in victims:
         if not store.remove(mkey):
             continue
+        removed += 1
         r2_mark_manifests(course, mkey)
         cat_lower, name = key.split('/', 1)
         mp3 = audio_base / lang / rate / cat_lower / f"{name}_{lang}_{rate}.mp3"
@@ -2198,9 +2286,16 @@ def prune_stale_voice_variants(course, raw_items, expected):
                 _R2_PENDING_DELETES.add(_audio_rel(f))
             if f.exists():
                 f.unlink()
-    _PRUNED_TOTAL += len(victims)
-    print(f"🧹 [{course}] Прибрано зайвих варіантів голосами персонажів: {len(victims)}.", flush=True)
-    return len(victims)
+    _PRUNED_TOTAL += removed
+    print(f"🧹 [{course}] Прибрано варіантів голосами персонажів: {removed} "
+          f"(дублі звичайних файлів: {len(dupes)}, не за spk: {len(stale)}).", flush=True)
+    return removed
+
+_PRUNE_JOBS = []   # (course, raw_items) — prune_stale_voice_variants після копіювання й наприкінці
+
+def run_variant_prunes():
+    for course, raw_items in _PRUNE_JOBS:
+        prune_stale_voice_variants(course, raw_items)
 
 # ── Прибирання «мертвих» файлів у R2 ────────────────────────────
 # Після змін баз у бакеті лишаються mp3/.words.json, на які вже не посилається жоден
@@ -2726,14 +2821,13 @@ async def main():
       # Той самий об'єкт далі використовується і для запису (write_to_manifest_file).
       manifest_data = STORES[course] = ManifestStore(course)
       prune_removed_vocab_fields(course, raw_items, primary_lang)
-      # Голоси персонажів (TTS_VOICES_COURSES): хто є для мови курсу і які mkey варіантів
-      # мають бути — решту варіантів прибирає prune_stale_voice_variants() після циклу.
+      # Голоси персонажів (TTS_VOICES_COURSES): поле зі spk звучить звичайним файлом голосом
+      # персонажа; варіанти старої схеми прибирає prune_stale_voice_variants() (run_variant_prunes).
       speakers = course_speakers(characters_list, primary_lang) if voices_wanted(course) else []
-      voice_expected = set()
       if voices_wanted(course):
           print(f"— [{course}] Голоси персонажів ({len(speakers)}): "
                 f"{', '.join(s[0] for s in speakers) or 'немає персонажів мови ' + primary_lang}; "
-                f"поля {', '.join(VOICED_FIELDS)}; лише персонажі зі spk картки.", flush=True)
+                f"поля {', '.join(VOICED_FIELDS)}; звичайний файл — голосом персонажа зі spk картки.", flush=True)
 
       for item in raw_items:
         item_id = item["id"]
@@ -3276,11 +3370,12 @@ async def main():
                         # short мовою курсу тепер читає персонаж картки (варіант, як term);
                         # звичайний файл short — голосом за замовчуванням.
                     rates = audio_config.get(lang, ["100"])
+                    spk_voice = None
                     if (internal_cat == "vocab" and lang == primary_lang and field in VOICED_FIELDS
                             and voices_wanted(course)):
-                        add_voice_variant_tasks(tasks, manifest_data, voice_expected, item, course,
-                                                audio_base, cat_lower, field, lang, cleaned, rates,
-                                                primary_lang, speakers)
+                        spk_voice = card_field_voice(item, field, speakers, lang)
+                        if spk_voice:
+                            voice = spk_voice[1]
 
                     for rate in rates:
                         filename = f"{item_id}_{field}_{lang}_{rate}.mp3"
@@ -3303,8 +3398,9 @@ async def main():
                         # таймінгу — у всіх трьох випадках mp3 перегенеровується
                         # РАЗОМ з .words.json, з одного виклику синтезу — див.
                         # worker_task).
-                        if existing_value != manifest_value(content_hash, want_timing, trim_wanted(course, internal_cat)):
-                            tasks.append({
+                        expected_value = manifest_value(content_hash, want_timing, trim_wanted(course, internal_cat))
+                        if existing_value != expected_value:
+                            task = {
                                 "id": item_id,
                                 "course": course,
                                 "audio_base": audio_base,
@@ -3321,7 +3417,14 @@ async def main():
                                 "existing_hash": existing_hash,
                                 "want_timing": want_timing,
                                 "primary_lang": primary_lang
-                            })
+                            }
+                            if spk_voice:
+                                task = voice_plain_task(task, manifest_data, spk_voice[0], expected_value)
+                            if task:
+                                tasks.append(task)
+                        elif spk_voice:
+                            register_voice_plain(course, lang, rate, cat_lower, item_id, field,
+                                                 spk_voice[0], mkey, expected_value)
 
         # forms — словникові форми VOCAB-картки (дієслово: 3 ос. одн./Präteritum/
         # Perfekt; іменник: повна множина), поле card["forms"] = {"t":..., "v":[...]}.
@@ -3341,11 +3444,11 @@ async def main():
                 if cleaned:
                     field = "forms"
                     voice = get_voice_id("vocab", "term", primary_lang)
+                    spk_voice = None
                     if field in VOICED_FIELDS and voices_wanted(course):
-                        add_voice_variant_tasks(tasks, manifest_data, voice_expected, item, course,
-                                                audio_base, cat_lower, field, primary_lang, cleaned,
-                                                audio_config.get(primary_lang, ["100"]),
-                                                primary_lang, speakers)
+                        spk_voice = card_field_voice(item, field, speakers, primary_lang)
+                        if spk_voice:
+                            voice = spk_voice[1]
                     for rate in audio_config.get(primary_lang, ["100"]):
                         filename = f"{item_id}_{field}_{primary_lang}_{rate}.mp3"
                         mkey = f"{course}/{primary_lang}/{rate}/{cat_lower}/{item_id}_{field}_{primary_lang}_{rate}"
@@ -3358,8 +3461,9 @@ async def main():
                         want_timing = field_wants_timing("vocab", field, primary_lang, primary_lang)
                         existing_value = manifest_data.get(mkey)
                         existing_hash = manifest_hash_part(existing_value)
-                        if existing_value != manifest_value(content_hash, want_timing, trim_wanted(course, internal_cat)):
-                            tasks.append({
+                        expected_value = manifest_value(content_hash, want_timing, trim_wanted(course, internal_cat))
+                        if existing_value != expected_value:
+                            task = {
                                 "id": item_id,
                                 "course": course,
                                 "audio_base": audio_base,
@@ -3376,7 +3480,14 @@ async def main():
                                 "existing_hash": existing_hash,
                                 "want_timing": want_timing,
                                 "primary_lang": primary_lang
-                            })
+                            }
+                            if spk_voice:
+                                task = voice_plain_task(task, manifest_data, spk_voice[0], expected_value)
+                            if task:
+                                tasks.append(task)
+                        elif spk_voice:
+                            register_voice_plain(course, primary_lang, rate, cat_lower, item_id, field,
+                                                 spk_voice[0], mkey, expected_value)
 
         # distractors — окрема гілка: на відміну від полів вище це ПРОСТИЙ
         # список рядків (завжди PRIMARY_LANG, без мовного dict), бо це
@@ -3425,7 +3536,7 @@ async def main():
                                 "primary_lang": primary_lang
                             })
 
-      prune_stale_voice_variants(course, raw_items, voice_expected)
+      _PRUNE_JOBS.append((course, raw_items))
 
       # Grammatik-Trainer — ОДИН файл на УНІКАЛЬНЕ слово курсу (не на
       # картку+поле!). Пул теми — 4-11 слів, використовує його кожна
@@ -3507,6 +3618,11 @@ async def main():
             -int(t["rate"])
         )
 
+    # Перехід зі старої схеми голосів: спершу копії готових варіантів (без синтезу), потім
+    # прибирання варіантів, чиї звичайні файли вже актуальні. Копії без джерела — на синтез.
+    tasks.extend(run_voice_copies())
+    run_variant_prunes()
+
     tasks.sort(key=sort_key)
 
     total_tasks = len(tasks)
@@ -3517,7 +3633,7 @@ async def main():
               f"потім покращення наявних (TRIM / TIMING-BACKFILL): {upgrades}", flush=True)
     if not tasks:
         print("Всі файли синхронізовані з manifest.json.", flush=True)
-        if _R2_PENDING_MANIFESTS or _PRUNED_TOTAL:
+        if _R2_PENDING_MANIFESTS or _R2_PENDING_FILES or _PRUNED_TOTAL:
             save_batch(0)   # лише перебудовані index.json (див. ManifestStore.__init__)
         r2_cleanup_orphans()
         return
@@ -3581,6 +3697,9 @@ async def main():
     # fail-fast (stop_requested) — усе згенероване й записане в manifest.json
     # до моменту зупинки має бути збережено в репозиторії, а не загублене на
     # диску ефемерного runner'а.
+    # Варіанти, чиї звичайні файли синтезовано щойно, — тепер дублі: прибираємо одразу.
+    if not cancel_state["signal"]:
+        run_variant_prunes()
     if stats["batch_counter"] > 0 or _R2_PENDING_FILES or _R2_PENDING_MANIFESTS or _PRUNED_TOTAL:
         try:
             save_batch(stats["batch_counter"])
