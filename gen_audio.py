@@ -195,7 +195,7 @@ CATEGORIES_WITH_TIMING = {
     # forum_XXX (task + parts, один автор card['name']), тому той самий
     # принцип: усі поля, лише PRIMARY_LANG.
     "brief":       None,
-    # QUIZ (Leben-in-Deutschland та інші курси з QUIZ_AUDIO_COURSES):
+    # QUIZ (будь-який курс, де є var QUIZ):
     # запитання й правильна відповідь — клієнт (_quizSpeak в index.html)
     # уже вміє підсвічувати обидва поля, але вмикає karaoke лише коли в
     # маніфесті є позначка таймінгу "+t". Без цього рядка .words.json для
@@ -228,11 +228,9 @@ COURSES = [
     'Deutsch-C1-Medizin',   # курс у розробці (debugOnly): озвучується лише de 100 % (AUDIO_CONFIG курсу)
 ]
 
-# Курси, у яких озвучується var QUIZ (запитання + правильна відповідь).
-# В інших курсах QUIZ, як і раніше, НЕ озвучується — щоб ця фіча не запустила
-# несподівану генерацію для вже готових курсів. Захочете озвучити QUIZ ще
-# в якомусь курсі — просто додайте його сюди.
-QUIZ_AUDIO_COURSES = {'Leben-in-Deutschland', 'Deutsch-B2-Beruf', 'Deutsch-B1', 'Deutsch-A2'}
+# var QUIZ (запитання + правильна відповідь) озвучується в КОЖНОМУ курсі,
+# де він є: окремого списку курсів більше немає. Курс без QUIZ (або з
+# порожнім QUIZ) просто не дає записів квізу — генерувати нічого.
 
 # ── Службові фрази (спільні для всіх курсів) ──────────────────────
 # Голосові попередження таймера в симуляціях іспиту й тесті Leben in Deutschland
@@ -2848,10 +2846,7 @@ async def main():
             # див. VOICE_MAPPING["quiz"]. Мови — усі з AUDIO_CONFIG курсу,
             # так само, як у vocab. Неправильні варіанти й пояснення (expl)
             # не озвучуються. Таймінг слів (.words.json) — для PRIMARY_LANG,
-            # див. "quiz" у CATEGORIES_WITH_TIMING. Лише для курсів із QUIZ_AUDIO_COURSES;
-            # в інших курсах QUIZ, як і раніше, мовчки ігнорується.
-            if course not in QUIZ_AUDIO_COURSES:
-                continue
+            # див. "quiz" у CATEGORIES_WITH_TIMING. Для будь-якого курсу, де є QUIZ.
             cat_lower = item_id.split('_')[0].lower()
             # Питання з пропуском {{BLANK}} (квіз модуля, як у Sprachbausteine):
             # саме питання НЕ озвучуємо (речення з паузою лише плутає), а «answer» —
