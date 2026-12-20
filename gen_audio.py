@@ -1506,6 +1506,34 @@ def load_course_data(course):
 
     return config, raw_items, primary_lang
 
+def load_library_say(course):
+    """Речення сцен Бібліотеки «де це на малюнку» (поле say у library/<курс>.js, генератор
+    tools/library/build-library.js): [(card_id, field, item)], field = 'say-<id сцени>', card_id — перша
+    картка частини. Застосунок (libPlay('say') в index.html) шукає файл <card_id>_say-<сцена>_<мова>_<шв>.mp3.
+    Курс без LIBRARY_FILE або файл, що не читається як JSON (анатомія Medizin — свій генератор), — порожньо."""
+    try:
+        with open(course_data_dir(course) / 'core.json', 'r', encoding='utf-8') as f:
+            lf = json.load(f).get('globals', {}).get('LIBRARY_FILE')
+    except (OSError, ValueError):
+        return []
+    if not lf or not pathlib.Path(lf).exists():
+        return []
+    src = pathlib.Path(lf).read_text(encoding='utf-8')
+    try:
+        start = src.index('window.LIBRARY = ') + len('window.LIBRARY = ')
+        lib = json.loads(src[start:src.rstrip().rindex(';')])
+    except ValueError:
+        print(f"⚠ [{course}] {lf}: не JSON — речення сцен не озвучую.", flush=True)
+        return []
+    out = []
+    for col in lib.get('collections', []):
+        for sc in col.get('items', []):
+            for part, item in (sc.get('say') or {}).items():
+                ids = (sc.get('parts') or {}).get(part) or []
+                if ids and isinstance(item, dict):
+                    out.append((ids[0], 'say-' + sc['id'], item))
+    return out
+
 def _tokenize_like_frontend(text):
     """Токенізація ТОЧНО як wrapWordsForHighlight() в index.html
     (WORD_RE = /[\\p{L}\\p{N}'-]+/gu — літери, цифри, апостроф, ДЕФІС;
@@ -2836,6 +2864,34 @@ async def main():
           print(f"— [{course}] Голоси персонажів ({len(speakers)}): "
                 f"{', '.join(s[0] for s in speakers) or 'немає персонажів мови ' + primary_lang}; "
                 f"поля {', '.join(VOICED_FIELDS)}; звичайний файл — голосом персонажа зі spk картки.", flush=True)
+
+      # ── Речення сцен Бібліотеки (say у library/<курс>.js): лише мовою курсу, голосом персонажа spk,
+      # з таймінгом слів (караоке, як приклад def). Переклади — лише текстом на екрані.
+      lib_say = load_library_say(course) if primary_lang in audio_config else []
+      for item_id, field, item in lib_say:
+          cleaned = clean_text(item.get(primary_lang) or '', primary_lang)
+          if not cleaned:
+              continue
+          voice = (resolve_character_voice(characters_list, item.get('spk'), primary_lang)
+                   or get_voice_id("vocab", "def", primary_lang))
+          cat_lower = item_id.split('_')[0].lower()
+          for rate in audio_config.get(primary_lang, ["100"]):
+              filename = f"{item_id}_{field}_{primary_lang}_{rate}.mp3"
+              mkey = f"{course}/{primary_lang}/{rate}/{cat_lower}/{item_id}_{field}_{primary_lang}_{rate}"
+              content_hash = compute_content_hash(cleaned, voice, rate)
+              existing_value = manifest_data.get(mkey)
+              expected_value = manifest_value(content_hash, True, trim_wanted(course, "vocab"))
+              if existing_value != expected_value:
+                  tasks.append({
+                      "id": item_id, "course": course, "audio_base": audio_base,
+                      "internal_cat": "vocab", "cat_lower": cat_lower, "sub": field,
+                      "lang": primary_lang, "rate": rate, "cleaned": cleaned, "voice": voice,
+                      "filename": filename, "mkey": mkey, "content_hash": content_hash,
+                      "existing_hash": manifest_hash_part(existing_value),
+                      "want_timing": True, "primary_lang": primary_lang,
+                  })
+      if lib_say:
+          print(f"— [{course}] Речення сцен Бібліотеки: {len(lib_say)}.", flush=True)
 
       for item in raw_items:
         item_id = item["id"]
