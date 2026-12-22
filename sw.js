@@ -1,12 +1,15 @@
 // sw.js — Service Worker для MOVA PWA
 // CACHE_VERSION оновлюється автоматично GitHub Actions при кожному деплої
-const CACHE_VERSION = '1381-3c37a06';
+const CACHE_VERSION = '960-e3706da';
 const CACHE_NAME = `mova-${CACHE_VERSION}`;
 // Аудіо (mp3) живе в ОКРЕМОМУ кеші без версії. CACHE_NAME змінюється на кожен деплой, а
 // activate нижче видаляє всі старі кеші — тож mp3 у ньому перекачувались би після кожного
 // релізу, хоча самі файли не змінились. Актуальність mp3, як і раніше, перевіряє клієнт за
 // хешем із манифесту (index.html сам видаляє застарілий запис із УСІХ кешів).
 const AUDIO_CACHE = 'mova-audio';
+// Збережені курси: веде сам застосунок (index.html, MovaCourse — packRead/packWrite), SW лише не стирає їх після
+// деплою. Актуальність — за хешами вмісту в data/versions.json, тож качаються тільки змінені файли.
+const COURSE_CACHE = 'mova-data';
 // Аудіо, маніфести аудіо й .words.json лежать у Cloudflare R2 на власному домені (AUDIO_BASE
 // в index.html). Для SW це чужий домен, тому нижче він явно дозволений: правила для маніфестів
 // і mp3 перевіряють лише шлях (/audio/...), тож працюють для нього так само, як раніше для
@@ -40,7 +43,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME && k !== AUDIO_CACHE).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k !== CACHE_NAME && k !== AUDIO_CACHE && k !== COURSE_CACHE).map(k => caches.delete(k)))
     )
     // mp3, закешовані до переносу аудіо в R2 (адреси mova.now/audio/...), застосунок більше не
     // запитує — вони лише займали б місце на телефоні. Прибираємо з AUDIO_CACHE записи з
@@ -66,6 +69,9 @@ self.addEventListener('fetch', event => {
   // (AUDIO_ORIGIN) — обробляється правилами для маніфестів і mp3 нижче.
   if (event.request.method !== 'GET') return;
   if (url.origin !== self.location.origin && url.hostname !== 'www.gstatic.com' && url.origin !== AUDIO_ORIGIN) return;
+
+  // Хеші курсів — завжди з сервера, без кешу: стара копія видала б старий курс за актуальний.
+  if (url.pathname === '/data/versions.json') return;
 
   // Cache First: шрифти, іконки — рідко змінюються
   if (url.pathname.startsWith('/fonts/') || url.pathname.match(/\.(png|ico|webp)$/)) {
@@ -104,17 +110,32 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Network First: index.html — завжди свіжий якщо є мережа
+  // index.html — мережа з тайм-аутом. Спершу чекаємо сервер до INDEX_TIMEOUT_MS: встиг — свіжа
+  // версія (і копія в кеш). Не встиг (слабка мережа: метро, одна риска) і в кеші є копія — віддаємо
+  // її, щоб застосунок відкрився одразу, а сервер у фоні докачує нову для наступного запуску.
+  // Копії нема (перший запуск, щойно оновлений sw.js) — просто чекаємо мережу, як раніше.
+  // Лише для index.html: це один файл, тож змішати старі й нові частини неможливо. Бази курсу
+  // (data/ вище) свідомо без тайм-ауту — там кілька файлів, які мають бути однієї версії.
   if (url.pathname === '/' || url.pathname.endsWith('index.html')) {
-    event.respondWith(
-      fetch(event.request)
-        .then(res => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then(c => c.put(event.request, clone));
-          return res;
-        })
-        .catch(() => caches.match(event.request))
-    );
+    const INDEX_TIMEOUT_MS = 4000;
+    const req = event.request;
+    let store = Promise.resolve();
+    const net = fetch(req).then(res => {
+      if (res.ok) {
+        const clone = res.clone();
+        store = caches.open(CACHE_NAME).then(c => c.put(req, clone));
+      }
+      return res;
+    });
+    // Не даємо браузеру зупинити SW, поки фонове завантаження не допише кеш.
+    event.waitUntil(net.then(() => store, () => {}).catch(() => {}));
+    event.respondWith((async () => {
+      const cached = await caches.match(req, { ignoreSearch: true });
+      if (!cached) return net.catch(() => caches.match('/index.html'));
+      const timeout = new Promise(r => setTimeout(() => r(null), INDEX_TIMEOUT_MS));
+      const fresh = await Promise.race([net.catch(() => null), timeout]);
+      return fresh || cached;
+    })());
     return;
   }
 
