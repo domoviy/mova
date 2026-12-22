@@ -82,7 +82,9 @@ jobs:
           # <курс>.js на сервері немає), тож стежимо саме за цими теками.
           COURSE_FILES=$(sed -n '/^COURSES = \[/,/\]/p' gen_audio.py \
             | grep -oE "'[^']+'" | tr -d "'" | sed 's|^|data/|; s|$|/|')
-          WATCH_FILES=$(printf 'characters.js\n%s' "$COURSE_FILES")
+          # Речення сцен Бібліотеки (say) — у library/<курс>.js: зміна лише бібліотеки теж запускає генерацію.
+          LIBRARY_FILES=$(printf '%s\n' "$COURSE_FILES" | sed 's|^data/|library/|; s|/$|.js|')
+          WATCH_FILES=$(printf 'characters.js\n%s\n%s' "$COURSE_FILES" "$LIBRARY_FILES")
           echo "Файли, що впливають на аудіо:"
           echo "$WATCH_FILES"
 
