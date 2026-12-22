@@ -1508,8 +1508,9 @@ def load_course_data(course):
 
 def load_library_say(course):
     """Речення сцен Бібліотеки «де це на малюнку» (поле say у library/<курс>.js, генератор
-    tools/library/build-library.js): [(card_id, field, item)], field = 'say-<id сцени>', card_id — перша
-    картка частини. Застосунок (libPlay('say') в index.html) шукає файл <card_id>_say-<сцена>_<мова>_<шв>.mp3.
+    tools/library/build-library.js): [(card_id, field, item)]. card_id — item['id'] або перша картка частини,
+    field — item['f'] або 'say-<id сцени>' (f мають частини зі спільною карткою й слова інших курсів: у кожного
+    речення свій файл). Застосунок (libPlay('say') в index.html) шукає файл <card_id>_say-<сцена>_<мова>_<шв>.mp3.
     Курс без LIBRARY_FILE або файл, що не читається як JSON (анатомія Medizin — свій генератор), — порожньо."""
     try:
         with open(course_data_dir(course) / 'core.json', 'r', encoding='utf-8') as f:
@@ -1530,8 +1531,11 @@ def load_library_say(course):
         for sc in col.get('items', []):
             for part, item in (sc.get('say') or {}).items():
                 ids = (sc.get('parts') or {}).get(part) or []
-                if ids and isinstance(item, dict):
-                    out.append((ids[0], 'say-' + sc['id'], item))
+                if not isinstance(item, dict):
+                    continue
+                card_id = item.get('id') or (ids[0] if ids else None)
+                if card_id:
+                    out.append((card_id, item.get('f') or 'say-' + sc['id'], item))
     return out
 
 def _tokenize_like_frontend(text):
@@ -2875,7 +2879,8 @@ async def main():
           voice = (resolve_character_voice(characters_list, item.get('spk'), primary_lang)
                    or get_voice_id("vocab", "def", primary_lang))
           cat_lower = item_id.split('_')[0].lower()
-          for rate in audio_config.get(primary_lang, ["100"]):
+          # Лише найбільша швидкість курсу (рішення власника 22.12.2026): Бібліотека інших не просить (_libTopSpeed)
+          for rate in [max(audio_config.get(primary_lang) or ["100"], key=int)]:
               filename = f"{item_id}_{field}_{primary_lang}_{rate}.mp3"
               mkey = f"{course}/{primary_lang}/{rate}/{cat_lower}/{item_id}_{field}_{primary_lang}_{rate}"
               content_hash = compute_content_hash(cleaned, voice, rate)
