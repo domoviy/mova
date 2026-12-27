@@ -66,7 +66,7 @@ var CHARACTERS = [
   { "id": "en_w_nina", "gender": "w",  "lang": "en", "name": "Nina",  "edge_tts": "en-GB-SoniaNeural", "avatar": CHARACTER_AVATARS.nina},
   { "id": "en_m_mark", "gender": "m",  "lang": "en", "name": "Mark",  "edge_tts": "en-GB-RyanNeural", "avatar": CHARACTER_AVATARS.mark},
   { "id": "en_m_david", "gender": "m", "lang": "en", "name": "David", "edge_tts": "en-US-GuyNeural", "avatar": CHARACTER_AVATARS.david},
-  { "id": "en_m_alex", "gender": "m",  "lang": "en", "name": "Alex",  "edge_tts": "en-US-DavisNeural", "avatar": CHARACTER_AVATARS.alex},
+  { "id": "en_m_alex", "gender": "m",  "lang": "en", "name": "Alex",  "edge_tts": "en-US-AndrewNeural", "avatar": CHARACTER_AVATARS.alex},
   // ── Українська (uk-UA) ──
   { "id": "uk_w_julia", "gender": "w", "lang": "uk", "name": "Julia", "edge_tts": "uk-UA-PolinaNeural", "avatar": CHARACTER_AVATARS.julia},
   { "id": "uk_m_mark", "gender": "m",  "lang": "uk", "name": "Остап", "edge_tts": "uk-UA-OstapNeural", "avatar": CHARACTER_AVATARS.mark},
@@ -389,7 +389,7 @@ var BUILD = {julia:julia, mark:mark, anna:anna, nina:nina, mia:mia, david:david,
 // ── Стилі рига: вставляються в документ один раз ──
 var CSS = [
   "@property --t{syntax:'<number>';inherits:true;initial-value:0}",
-  ".mch{clip-path:circle(50%);transition:--t .45s ease-in-out}",
+  ".mch{clip-path:circle(50%);transition:--t .7s ease-in-out}",
   ".mch .pv{transform-origin:0 0}",
   ".mch .eye{transform-box:fill-box;transform-origin:center;transition:transform .07s}",
   ".mch.blink .eye{transform:scaleY(.08)}",
@@ -397,8 +397,11 @@ var CSS = [
   ".mch:not([data-m]) .m-closed,.mch[data-m=closed] .m-closed,.mch[data-m=mid] .m-mid,.mch[data-m=open] .m-open,.mch[data-m=i] .m-i,.mch[data-m=o] .m-o,.mch[data-m=u] .m-u,.mch[data-m=f] .m-f,.mch[data-m=m] .m-m,.mch[data-m=grin] .m-grin,.mch[data-m=yawn] .m-yawn{display:inline}",
   ".mch .pup{transition:transform .25s ease-out}",
   ".mch .happy{display:none}.mch.joy .eo{display:none}.mch.joy .happy{display:inline}",
-  ".mch .bl,.mch .br{transform-box:fill-box;transform-origin:center;transition:transform .2s}",
-  ".mch.emph .bl,.mch.emph .br{transform:translateY(-2.5px)}",
+  ".mch .bl,.mch .br{transform-box:fill-box;transform-origin:center;transition:transform .28s ease-in-out}",
+  // рідкий акцент у мовленні — ледь помітний рух брів (коли саме — gestures() нижче)
+  ".mch.emph .bl,.mch.emph .br{transform:translateY(-1.2px)}",
+  // поза голови під час мовлення: --hr нахил у градусах, --hy зсув униз; плавно переходить і завмирає
+  ".mch .hd,.mch .hb{transform:translateY(calc(var(--hy,0)*1px)) rotate(calc(var(--hr,0)*1deg));transition:transform .6s ease-in-out}",
   // реакції: «знаю» — брови вгору й радісний підскок; «не знаю» — брови «будиночком», м'який нахил
   ".mch.joy .bl,.mch.joy .br{transform:translateY(-2px)}",
   ".mch.oops .bl{transform:translateY(-2px) rotate(-12deg)}.mch.oops .br{transform:translateY(-2px) rotate(12deg)}",
@@ -408,13 +411,11 @@ var CSS = [
   "@keyframes mchOops{0%,100%{transform:none}25%,75%{transform:rotate(5deg)}}",
   // «твоя черга»: кивок; «слухаю»: голова трохи набік, повільні кивки «так-так»
   ".mch.nod .hd,.mch.nod .hb{animation:mchNod .9s ease-in-out}",
-  "@keyframes mchNod{0%,100%{transform:none}25%,65%{transform:translateY(2.5px) rotate(.6deg)}45%{transform:translateY(-.5px)}}",
-  ".mch.listen .hd,.mch.listen .hb{animation:mchListen 1.8s ease-in-out infinite}",
-  "@keyframes mchListen{0%,100%{transform:rotate(-4deg)}30%{transform:rotate(-4deg) translateY(1.8px)}55%{transform:rotate(-4deg)}}",
+  "@keyframes mchNod{0%,100%{transform:none}45%{transform:translateY(1.8px) rotate(.4deg)}}",
+  ".mch.listen .hd,.mch.listen .hb{animation:mchListen 4s ease-in-out infinite}",
+  "@keyframes mchListen{0%,40%,100%{transform:rotate(-2.5deg)}20%{transform:rotate(-2.5deg) translateY(1.2px)}}",
   ".mch.alive .breath{animation:mchBreath 4.6s ease-in-out infinite}",
   "@keyframes mchBreath{0%,100%{transform:none}50%{transform:translateY(-.9px)}}",
-  ".mch.talking .hd,.mch.talking .hb{animation:mchTalk 1.1s ease-in-out infinite}",
-  "@keyframes mchTalk{0%,100%{transform:none}50%{transform:rotate(1.4deg) translateY(.7px)}}",
   // поворот голови: --t від -1 (вліво) до 1 (вправо)
   ".mch .feat{translate:calc(var(--t)*7px) 0}",
   ".mch .hairtop{translate:calc(var(--t)*3px) 0}",
@@ -425,7 +426,7 @@ var CSS = [
   ".mch .eye.l{scale:calc(1 + .3*min(var(--t),0)) 1}",
   ".mch .earR{translate:calc(max(var(--t),0)*-6px) 0}",
   ".mch .earL{translate:calc(min(var(--t),0)*-6px) 0}",
-  "@media (prefers-reduced-motion:reduce){.mch.alive .breath,.mch.talking .hd,.mch.talking .hb,.mch.joy .hd,.mch.joy .hb,.mch.oops .hd,.mch.oops .hb,.mch.nod .hd,.mch.nod .hb,.mch.listen .hd,.mch.listen .hb{animation:none}}"
+  "@media (prefers-reduced-motion:reduce){.mch.alive .breath,.mch.joy .hd,.mch.joy .hb,.mch.oops .hd,.mch.oops .hb,.mch.nod .hd,.mch.nod .hb,.mch.listen .hd,.mch.listen .hb{animation:none}.mch .hd,.mch .hb{transform:none}}"
 ].join('\n');
 function ensureStyle(){
   if(document.getElementById('mova-char-style')) return;
@@ -476,7 +477,33 @@ function viseme(ch){
 // кожного слова закритий — видно ритм мовлення. Без таймінгу — позиція в тексті
 // пропорційно часу (на пробілах рот теж коротко закривається).
 // isActive() → false, щоб зупинити. Погляд: на співрозмовника → на користувача
-// (40% репліки) → знову на співрозмовника (80%).
+// (40% репліки) → знову на співрозмовника (80%). Коротка репліка (до LOOK_MIN с) —
+// без зміни погляду, інакше голова крутиться туди-сюди за секунду-дві.
+var LOOK_MIN = 3.5;
+// Жести мовлення: голова здебільшого спокійна. На початку слова (не частіше ніж раз на
+// 2,2–4 с) — або маленький кивок, або легка зміна нахилу, в якій голова й лишається.
+// Брови — лише на іменнику чи початку речення й не частіше ніж раз на 5–9 с (у німецькій
+// з великої літери пишуться всі іменники, тож «на кожному такому слові» — це безперервно).
+// Повертає { word(capital, now), stop() }; word викликати на початку кожного слова.
+function gestures(el){
+  var nextHead = 0, nextBrow = 0, tilt = 0, timers = [];
+  function pose(hr, hy){ el.style.setProperty('--hr', hr); el.style.setProperty('--hy', hy); }
+  function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+  return {
+    word: function(capital, now){
+      if(!nextHead){ nextHead = now + 900 + Math.random()*900; nextBrow = now + 1800 + Math.random()*2500; return; }
+      if(capital && now >= nextBrow){
+        nextBrow = now + 5000 + Math.random()*4000;
+        el.classList.add('emph'); later(function(){ el.classList.remove('emph'); }, 420);
+      } else if(now >= nextHead){
+        nextHead = now + 2200 + Math.random()*1800;
+        if(Math.random() < .5){ pose(tilt, .9); later(function(){ pose(tilt, 0); }, 450); }
+        else { tilt = (tilt > 0 ? -1 : tilt < 0 ? 1 : (Math.random() < .5 ? -1 : 1)) * (.4 + Math.random()*.5); tilt = +tilt.toFixed(2); pose(tilt, 0); }
+      }
+    },
+    stop: function(){ timers.forEach(clearTimeout); el.classList.remove('emph'); pose(0, 0); }
+  };
+}
 function lettersOf(w){ return String(w || '').replace(/[^0-9A-Za-zÀ-ÖØ-öø-ÿĀ-žА-яЁёЇїІіЄєҐґ]/g, ''); }
 function mouthAt(words, t){
   for(var i = 0; i < words.length; i++){
@@ -494,22 +521,21 @@ function mouthAt(words, t){
 function talk(el, text, side, getState, isActive){
   if(!el) return function(){};
   text = String(text || '').replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
-  var n = text.length || 1, stopped = false, t0 = performance.now(), lastKey = '', phase = 0, lastFrame = 0, lastWord = null;
+  var n = text.length || 1, stopped = false, t0 = performance.now(), lastKey = '', phase = 0, lastFrame = 0, lastWord = null, gest = gestures(el);
   el.classList.add('talking');
   gaze(el, side, 'partner');
   function stop(){
     if(stopped) return; stopped = true;
-    el.classList.remove('talking', 'emph');
+    el.classList.remove('talking'); gest.stop();
     mouth(el, 'closed');
     gaze(el, side, 'partner');
   }
-  function emph(){ el.classList.add('emph'); setTimeout(function(){ el.classList.remove('emph'); }, 260); }
   (function frame(now){
     if(stopped) return;
     if((isActive && !isActive()) || !el.isConnected){ stop(); return; }
     if(now - lastFrame >= 40){
       lastFrame = now;
-      var st = getState ? getState() : null, p, m;
+      var st = getState ? getState() : null, p, m, dur = 0;
       if(typeof st === 'number') st = { t: st, d: 1 };
       if(st === false){
         // Аудіо ще вантажиться / буферизується / на паузі — рот закритий, репліка
@@ -517,17 +543,18 @@ function talk(el, text, side, getState, isActive){
         m = 'closed'; p = 0; t0 = now;
       } else if(st && st.words && st.words.length){
         var r = mouthAt(st.words, st.t);
-        m = r.m; p = st.d ? st.t / st.d : 0;
-        if(r.w0 != null && r.w0 !== lastWord){ lastWord = r.w0; var c0 = lettersOf(r.word).charAt(0); if(c0 && c0 !== c0.toLowerCase()) emph(); }
+        m = r.m; p = st.d ? st.t / st.d : 0; dur = st.d || 0;
+        if(r.w0 != null && r.w0 !== lastWord){ lastWord = r.w0; var c0 = lettersOf(r.word).charAt(0); gest.word(!!c0 && c0 !== c0.toLowerCase(), now); }
       } else {
         p = (st && st.d) ? st.t / st.d : Math.min(.999, (now - t0) / (n * 70));
+        dur = (st && st.d) ? st.d : n * .07;
         var idx = Math.min(n - 1, Math.floor(p * n)), ch = text[idx];
         m = viseme(ch);
-        if(idx !== lastWord){ lastWord = idx; if(ch && ch !== ch.toLowerCase()) emph(); }
+        if(idx !== lastWord){ lastWord = idx; if(lettersOf(ch) && !lettersOf(text[idx-1])) gest.word(ch !== ch.toLowerCase(), now); }
       }
       if(m !== lastKey){ mouth(el, m); lastKey = m; }
-      if(st === false){}
-      else if(phase === 0 && p >= .4){ phase = 1; gaze(el, side, 'user'); }
+      if(st === false || dur < LOOK_MIN){}
+      else if(phase === 0 && p >= .4){ phase = 1; turn(el, .3*side); look(el, 0, .9); }   // очі — на користувача, голова лише трохи
       else if(phase === 1 && p >= .8){ phase = 2; gaze(el, side, 'partner'); }
     }
     requestAnimationFrame(frame);
