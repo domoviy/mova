@@ -1525,6 +1525,12 @@ def load_course_data(course):
 
     return config, raw_items, primary_lang
 
+# Мови, які ПОКИ ЩО не озвучуємо в жодному курсі, навіть якщо вони є в AUDIO_CONFIG.
+# en — рішення власника 27.12.2026: англійські голоси персонажів ще не вибрано. Коли будуть
+# вибрані (characters.js, en_…), прибрати 'en' звідси — англійська згенерується сама.
+# Уже згенеровані файли цією мовою лишаються як є. Разово змінити: TTS_SKIP_LANGS='' (через кому).
+SKIP_LANGS = {l.strip() for l in os.environ.get('TTS_SKIP_LANGS', 'en').split(',') if l.strip()}
+
 def course_learn_langs(course, primary_lang, audio_config):
     """(learn_langs, forms_lang) курсу з core.json.
     learn_langs — мови, які вивчають і які курс озвучує: PRIMARY_LANG, а за нею PRIMARY_LANG_1
@@ -2889,6 +2895,10 @@ async def main():
                 f"курс пропущено (ймовірно, ще не залитий на сервер).", flush=True)
           continue
       audio_config, raw_items, primary_lang = load_course_data(course)
+      skipped_langs = [l for l in audio_config if l in SKIP_LANGS]
+      audio_config = {l: rates for l, rates in audio_config.items() if l not in SKIP_LANGS}
+      if skipped_langs:
+          print(f"— [{course}] Мови на паузі (SKIP_LANGS), не озвучую: {', '.join(skipped_langs)}.", flush=True)
       audio_base = AUDIO_ROOT / course
       learn_langs, forms_lang = course_learn_langs(course, primary_lang, audio_config)
       course_lang_order[course] = learn_langs + [l for l in audio_config.keys() if l not in learn_langs]
