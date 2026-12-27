@@ -173,8 +173,8 @@ R2_TIMEOUT = float(os.environ.get('TTS_R2_TIMEOUT', '300'))
 # замість {{BLANK}} — той самий текст, який реально озвучується, див.
 # підстановку нижче) — "answer"/"explanation" підсвічувати нема сенсу,
 # це короткі підказки, а не текст для читання услід за озвученням.
-# Застосовується лише до PRIMARY_LANG курсу (переклади не підсвічуються,
-# те саме обмеження, що вже діяло для redemittel). Додати нову
+# Застосовується лише до мов вивчення курсу — PRIMARY_LANG і, якщо є,
+# PRIMARY_LANG_1 (SAP: en + de); переклади не підсвічуються. Додати нову
 # категорію/поле в область дії підсвітки — один рядок тут.
 CATEGORIES_WITH_TIMING = {
     "vocab":       {"term", "short", "def", "def2", "def3", "def4", "def5", "def6", "def7", "def8", "forms"},
@@ -204,8 +204,12 @@ CATEGORIES_WITH_TIMING = {
     "quiz":        {"question", "answer"},
 }
 
-def field_wants_timing(internal_cat, field, lang, primary_lang):
-    if lang != primary_lang:
+def field_wants_timing(internal_cat, field, lang, learn_langs):
+    """learn_langs — мови, які в курсі ВИВЧАЮТЬ (PRIMARY_LANG і, якщо є, PRIMARY_LANG_1, див.
+    course_learn_langs): караоке потрібне обом. Можна передати й одну мову рядком."""
+    if isinstance(learn_langs, str):
+        learn_langs = (learn_langs,)
+    if lang not in learn_langs:
         return False
     if internal_cat not in CATEGORIES_WITH_TIMING:
         return False
@@ -226,7 +230,22 @@ COURSES = [
     'Leben-in-Deutschland',
     'Deutsch-C1-Beruf',
     'Deutsch-C1-Medizin',   # курс у розробці (debugOnly): озвучується лише de 100 % (AUDIO_CONFIG курсу)
+    # Курси SAP: дві мови вивчення — основна en (PRIMARY_LANG) і додаткова de (PRIMARY_LANG_1)
+    'SAP-Basis',
+    'SAP-FI',
+    'SAP-CO',
+    'SAP-MM',
+    'SAP-SD',
+    'SAP-PP',
+    'SAP-HCM',
+    'SAP-Change-Management',
 ]
+
+# Курси, де картку слова озвучуємо лише ПІСЛЯ наповнення — коли в ній уже є spk (його ставить
+# fill.js разом із прикладами). Картка без spk — поки що голий термін: його ще можуть змінити
+# або перенумерувати, а голос за замовчуванням довелося б потім перегенеровувати голосом
+# персонажа. Щойно модуль наповнено й data/ залито — його аудіо з'явиться саме.
+SPK_REQUIRED_COURSES = {c for c in COURSES if c.startswith('SAP-')}
 
 # var QUIZ (запитання + правильна відповідь) озвучується в КОЖНОМУ курсі,
 # де він є: окремого списку курсів більше немає. Курс без QUIZ (або з
@@ -1506,6 +1525,20 @@ def load_course_data(course):
 
     return config, raw_items, primary_lang
 
+def course_learn_langs(course, primary_lang, audio_config):
+    """(learn_langs, forms_lang) курсу з core.json.
+    learn_langs — мови, які вивчають і які курс озвучує: PRIMARY_LANG, а за нею PRIMARY_LANG_1
+    (курси з двома мовами, напр. SAP: en + de). Обидві звучать голосами персонажів і мають
+    караоке; решта мов — переклади.
+    forms_lang — мова поля forms (FORMS_LANG; у звичайних курсах її нема — тоді PRIMARY_LANG)."""
+    with open(course_data_dir(course) / 'core.json', 'r', encoding='utf-8') as f:
+        g = json.load(f).get('globals', {})
+    alt = g.get('PRIMARY_LANG_1')
+    learn = [primary_lang]
+    if alt and alt != primary_lang and alt in audio_config:
+        learn.append(alt)
+    return learn, (g.get('FORMS_LANG') or primary_lang)
+
 def load_library_say(course):
     """Речення сцен Бібліотеки «де це на малюнку» (поле say у library/<курс>.js, генератор
     tools/library/build-library.js): [(card_id, field, item)]. card_id — item['id'] або перша картка частини,
@@ -1527,6 +1560,9 @@ def load_library_say(course):
         print(f"⚠ [{course}] {lf}: не JSON — речення сцен не озвучую.", flush=True)
         return []
     out = []
+    # Жіночі форми карток людей (tools/library/fem.js): <id>_fem_<мова>_<шв>.mp3 — жінка на сцені звучить «die Verkäuferin»
+    for card_id, item in (lib.get('fem') or {}).items():
+        out.append((card_id, 'fem', item))
     for col in lib.get('collections', []):
         for sc in col.get('items', []):
             for part, item in (sc.get('say') or {}).items():
@@ -2593,8 +2629,8 @@ async def worker_task(task, semaphore, stats, lock, total_tasks):
         # цілісності бачить "обрив", ретраї марні, а 10 таких карток поспіль
         # зупиняли весь прогін як "rate-limit". Тут — пропускаємо з чітким
         # повідомленням і НЕ рахуємо в consecutive_failures.
-        if task["lang"] == "de" and re.search(r'[\u0400-\u04FF]', task["cleaned"]):
-            print(f"🚫 ПОМИЛКА ДАНИХ (кирилиця в німецькому тексті) для {task['mkey']}: '{task['cleaned']}' — пропущено, виправте базу", flush=True)
+        if task["lang"] in ("de", "en") and re.search(r'[\u0400-\u04FF]', task["cleaned"]):
+            print(f"🚫 ПОМИЛКА ДАНИХ (кирилиця в тексті мовою {task['lang']}) для {task['mkey']}: '{task['cleaned']}' — пропущено, виправте базу", flush=True)
             async with lock:
                 stats["failed"] = stats.get("failed", 0) + 1
                 stats["failed_mkeys"] = stats.get("failed_mkeys", [])
@@ -2854,8 +2890,10 @@ async def main():
           continue
       audio_config, raw_items, primary_lang = load_course_data(course)
       audio_base = AUDIO_ROOT / course
-      course_lang_order[course] = [primary_lang] + [l for l in audio_config.keys() if l != primary_lang]
-      print(f"— Курс '{course}': знайдено {len(raw_items)} елементів бази.", flush=True)
+      learn_langs, forms_lang = course_learn_langs(course, primary_lang, audio_config)
+      course_lang_order[course] = learn_langs + [l for l in audio_config.keys() if l not in learn_langs]
+      print(f"— Курс '{course}': знайдено {len(raw_items)} елементів бази; "
+            f"мови вивчення: {' + '.join(learn_langs)}.", flush=True)
 
       # Манифест курсу — шарди audio/<course>/<lang>/<rate>/manifest.json (див. ManifestStore).
       # Той самий об'єкт далі використовується і для запису (write_to_manifest_file).
@@ -2863,10 +2901,13 @@ async def main():
       prune_removed_vocab_fields(course, raw_items, primary_lang)
       # Голоси персонажів (TTS_VOICES_COURSES): поле зі spk звучить звичайним файлом голосом
       # персонажа; варіанти старої схеми прибирає prune_stale_voice_variants() (run_variant_prunes).
-      speakers = course_speakers(characters_list, primary_lang) if voices_wanted(course) else []
+      # Для кожної мови вивчення — свій голос того самого персонажа (w_julia → en_w_julia / de_w_julia).
+      speakers = {l: course_speakers(characters_list, l) if voices_wanted(course) else []
+                  for l in dict.fromkeys(learn_langs + [forms_lang])}
       if voices_wanted(course):
-          print(f"— [{course}] Голоси персонажів ({len(speakers)}): "
-                f"{', '.join(s[0] for s in speakers) or 'немає персонажів мови ' + primary_lang}; "
+          for l in learn_langs:
+              print(f"— [{course}] Голоси персонажів {l} ({len(speakers[l])}): "
+                f"{', '.join(s[0] for s in speakers[l]) or 'немає персонажів мови ' + l}; "
                 f"поля {', '.join(VOICED_FIELDS)}; звичайний файл — голосом персонажа зі spk картки.", flush=True)
 
       # ── Речення сцен Бібліотеки (say у library/<курс>.js): лише мовою курсу, голосом персонажа spk,
@@ -2898,8 +2939,13 @@ async def main():
       if lib_say:
           print(f"— [{course}] Речення сцен Бібліотеки: {len(lib_say)}.", flush=True)
 
+      not_filled = 0   # картки без spk у SPK_REQUIRED_COURSES
       for item in raw_items:
         item_id = item["id"]
+
+        if course in SPK_REQUIRED_COURSES and _is_vocab_item(item) and not item.get("spk"):
+            not_filled += 1
+            continue
 
         if item.get("_fallback_var") == "QUIZ":
             # ── QUIZ (var QUIZ, id на кшталт lid_001): озвучуємо ЗАПИТАННЯ
@@ -2948,7 +2994,7 @@ async def main():
                         mkey = f"{course}/{lang}/{rate}/{cat_lower}/{item_id}_{field}_{lang}_{rate}"
 
                         content_hash = compute_content_hash(cleaned, voice, rate)
-                        want_timing = field_wants_timing("quiz", field, lang, primary_lang)
+                        want_timing = field_wants_timing("quiz", field, lang, learn_langs)
                         existing_value = manifest_data.get(mkey)
                         existing_hash = manifest_hash_part(existing_value)
 
@@ -3385,13 +3431,13 @@ async def main():
                     # тренування має сенс лише мовою, яку вивчають, а
                     # озвучення діалогу всіма 4 мовами (як vocab/sprachbau)
                     # лише роздуває обсяг генерації без користі для навчання.
-                    if internal_cat == "redemittel" and lang != primary_lang: continue
+                    if internal_cat == "redemittel" and lang not in learn_langs: continue
                     # Sprachbausteine (sbs_XXX) — той самий принцип: лише
                     # primary_lang. Це вправа на граматичну форму МОВОЮ, яку
                     # вивчають (типовий формат іспиту telc B2) — озвучення
                     # sentence/answer/explanation іншими 3 мовами так само не
                     # несе навчальної користі, лише роздуває обсяг генерації.
-                    if internal_cat == "sprachbau" and lang != primary_lang: continue
+                    if internal_cat == "sprachbau" and lang not in learn_langs: continue
                     if text is None: continue
                     if isinstance(text, str) and not text.strip(): continue
                     if isinstance(text, list) and not text: continue
@@ -3437,9 +3483,9 @@ async def main():
                         # звичайний файл short — голосом за замовчуванням.
                     rates = audio_config.get(lang, ["100"])
                     spk_voice = None
-                    if (internal_cat == "vocab" and lang == primary_lang and field in VOICED_FIELDS
+                    if (internal_cat == "vocab" and lang in learn_langs and field in VOICED_FIELDS
                             and voices_wanted(course)):
-                        spk_voice = card_field_voice(item, field, speakers, lang)
+                        spk_voice = card_field_voice(item, field, speakers[lang], lang)
                         if spk_voice:
                             voice = spk_voice[1]
 
@@ -3450,9 +3496,9 @@ async def main():
                         content_hash = compute_content_hash(cleaned, voice, rate)
                         # Таймінг слів — лише для полів із CATEGORIES_WITH_TIMING
                         # (рішення генератора, не бази — див. коментар там), і
-                        # лише для PRIMARY_LANG курсу (переклади іншими мовами
-                        # ніхто не підсвічує).
-                        want_timing = field_wants_timing(internal_cat, field, lang, primary_lang)
+                        # лише для мов вивчення курсу (PRIMARY_LANG, PRIMARY_LANG_1);
+                        # переклади іншими мовами ніхто не підсвічує.
+                        want_timing = field_wants_timing(internal_cat, field, lang, learn_langs)
                         existing_value = manifest_data.get(mkey)
                         existing_hash = manifest_hash_part(existing_value)
 
@@ -3495,7 +3541,8 @@ async def main():
         # forms — словникові форми VOCAB-картки (дієслово: 3 ос. одн./Präteritum/
         # Perfekt; іменник: повна множина), поле card["forms"] = {"t":..., "v":[...]}.
         # Не мовний dict (як term/short/def), а один список німецьких рядків, тож
-        # окрема гілка, як distractors нижче: лише PRIMARY_LANG, поле "forms",
+        # окрема гілка, як distractors нижче: лише мовою форм (FORMS_LANG курсу, а без неї —
+        # PRIMARY_LANG; у SAP форми німецькі, хоч основна мова англійська), поле "forms",
         # текст = v через кому ("nimmt auf, nahm auf, hat aufgenommen"), голос —
         # як у vocab.term (VOICE_MAPPING["vocab"]["forms"] відсутній → беремо term).
         # Клієнт (index.html, playFormsAudio) шукає файл
@@ -3504,27 +3551,27 @@ async def main():
         if internal_cat == "vocab":
             forms_obj = item.get("forms")
             forms_v = forms_obj.get("v") if isinstance(forms_obj, dict) else None
-            if isinstance(forms_v, list) and forms_v and primary_lang in audio_config:
+            if isinstance(forms_v, list) and forms_v and forms_lang in audio_config:
                 forms_text = ", ".join(str(x).strip() for x in forms_v if isinstance(x, str) and x.strip())
-                cleaned = clean_text(forms_text, primary_lang)
+                cleaned = clean_text(forms_text, forms_lang)
                 if cleaned:
                     field = "forms"
-                    voice = get_voice_id("vocab", "term", primary_lang)
+                    voice = get_voice_id("vocab", "term", forms_lang)
                     spk_voice = None
                     if field in VOICED_FIELDS and voices_wanted(course):
-                        spk_voice = card_field_voice(item, field, speakers, primary_lang)
+                        spk_voice = card_field_voice(item, field, speakers[forms_lang], forms_lang)
                         if spk_voice:
                             voice = spk_voice[1]
-                    for rate in audio_config.get(primary_lang, ["100"]):
-                        filename = f"{item_id}_{field}_{primary_lang}_{rate}.mp3"
-                        mkey = f"{course}/{primary_lang}/{rate}/{cat_lower}/{item_id}_{field}_{primary_lang}_{rate}"
+                    for rate in audio_config.get(forms_lang, ["100"]):
+                        filename = f"{item_id}_{field}_{forms_lang}_{rate}.mp3"
+                        mkey = f"{course}/{forms_lang}/{rate}/{cat_lower}/{item_id}_{field}_{forms_lang}_{rate}"
                         content_hash = compute_content_hash(cleaned, voice, rate)
                         # Форми озвучуються автоматично (term → forms → short) з
                         # karaoke-підсвіткою по словах — потрібен таймінг (див.
                         # "forms" у CATEGORIES_WITH_TIMING). Один mp3 + один
                         # .words.json на всі форми картки. Старі записи без "+t"
                         # підуть на TIMING-BACKFILL.
-                        want_timing = field_wants_timing("vocab", field, primary_lang, primary_lang)
+                        want_timing = field_wants_timing("vocab", field, forms_lang, forms_lang)
                         existing_value = manifest_data.get(mkey)
                         existing_hash = manifest_hash_part(existing_value)
                         expected_value = manifest_value(content_hash, want_timing, trim_wanted(course, internal_cat))
@@ -3536,7 +3583,7 @@ async def main():
                                 "internal_cat": internal_cat,
                                 "cat_lower": cat_lower,
                                 "sub": field,
-                                "lang": primary_lang,
+                                "lang": forms_lang,
                                 "rate": rate,
                                 "cleaned": cleaned,
                                 "voice": voice,
@@ -3552,7 +3599,7 @@ async def main():
                             if task:
                                 tasks.append(task)
                         elif spk_voice:
-                            register_voice_plain(course, primary_lang, rate, cat_lower, item_id, field,
+                            register_voice_plain(course, forms_lang, rate, cat_lower, item_id, field,
                                                  spk_voice[0], mkey, expected_value)
 
         # distractors — окрема гілка: на відміну від полів вище це ПРОСТИЙ
@@ -3602,6 +3649,8 @@ async def main():
                                 "primary_lang": primary_lang
                             })
 
+      if not_filled:
+          print(f"  · Ще не наповнені картки (без spk) — поки не озвучую: {not_filled}.", flush=True)
       _PRUNE_JOBS.append((course, raw_items))
 
       # Grammatik-Trainer — ОДИН файл на УНІКАЛЬНЕ слово курсу (не на
