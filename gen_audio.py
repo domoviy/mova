@@ -244,11 +244,15 @@ COURSES = [
     'SAP-SuccessFactors',
 ]
 
-# Курси, де картку слова озвучуємо лише ПІСЛЯ наповнення — коли в ній уже є spk (його ставить
-# fill.js разом із прикладами). Картка без spk — поки що голий термін: його ще можуть змінити
-# або перенумерувати, а голос за замовчуванням довелося б потім перегенеровувати голосом
-# персонажа. Щойно модуль наповнено й data/ залито — його аудіо з'явиться саме.
-SPK_REQUIRED_COURSES = {c for c in COURSES if c.startswith('SAP-')}
+# ── Перевірка персонажів ПЕРЕД озвученням (усі курси) ─────────────
+# Картку слова озвучуємо лише тоді, коли для поля призначено персонажа (spk) і він є в
+# characters.js. Інакше файл записався б голосом за замовчуванням, а потім його довелося б
+# перегенеровувати (так сталося з Deutsch-C1-Business 30.12.2026). Щойно spk заповнено й data/
+# залито — аудіо з'явиться саме. Уже готові файли таких карток не видаляються.
+# Новий курс перевіряється сам; виняток — лише старі курси нижче, де картки БЕЗ spk свідомо
+# звучать голосом за замовчуванням, і застосунок показує саме цих дикторів (vocabFieldSpeaker).
+SPK_OPTIONAL_COURSES = {'Deutsch-A1', 'Leben-in-Deutschland'}
+SPK_REQUIRED_COURSES = {c for c in COURSES if c not in SPK_OPTIONAL_COURSES}
 
 # var QUIZ (запитання + правильна відповідь) озвучується в КОЖНОМУ курсі,
 # де він є: окремого списку курсів більше немає. Курс без QUIZ (або з
@@ -1098,6 +1102,19 @@ def card_field_voice(item, field, speakers, lang):
     голос за замовчуванням). Один файл на поле: при кількох персонажах — перший."""
     sp = card_speakers(item, field, speakers, lang)
     return (sp[0][0], sp[0][1]) if sp else None
+
+def spk_blocks_field(course, item, field, spk_voice):
+    """True — поле картки поки НЕ озвучувати: персонажа не призначено (курс із
+    SPK_REQUIRED_COURSES) або призначено, але його голосу не знайдено (нема в characters.js,
+    курсу нема в TTS_VOICES_COURSES). Голос за замовчуванням тут був би чужим для персонажа."""
+    if spk_voice or field not in VOICED_FIELDS:
+        return False
+    if course in SPK_REQUIRED_COURSES:
+        return True
+    spk = item.get("spk")
+    if isinstance(spk, dict):
+        spk = spk.get(field, spk.get("term") if field in ("forms", "short") else None)
+    return bool(spk)
 
 _MP3_BITRATES_V2_L3 = (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0)
 _MP3_SAMPLE_RATES = {2: (22050, 24000, 16000), 0: (11025, 12000, 8000)}  # MPEG-2 / MPEG-2.5
@@ -2953,6 +2970,7 @@ async def main():
           print(f"— [{course}] Речення сцен Бібліотеки: {len(lib_say)}.", flush=True)
 
       not_filled = 0   # картки без spk у SPK_REQUIRED_COURSES
+      spk_blocked = []   # "<id> <поле> <мова>" — картка має spk, але голосу персонажа для поля немає
       for item in raw_items:
         item_id = item["id"]
 
@@ -3501,6 +3519,10 @@ async def main():
                         spk_voice = card_field_voice(item, field, speakers[lang], lang)
                         if spk_voice:
                             voice = spk_voice[1]
+                    if (internal_cat == "vocab" and lang in learn_langs
+                            and spk_blocks_field(course, item, field, spk_voice)):
+                        spk_blocked.append(f"{item_id} {field} {lang}")
+                        continue
 
                     for rate in rates:
                         filename = f"{item_id}_{field}_{lang}_{rate}.mp3"
@@ -3575,7 +3597,11 @@ async def main():
                         spk_voice = card_field_voice(item, field, speakers[forms_lang], forms_lang)
                         if spk_voice:
                             voice = spk_voice[1]
-                    for rate in audio_config.get(forms_lang, ["100"]):
+                    forms_rates = audio_config.get(forms_lang, ["100"])
+                    if spk_blocks_field(course, item, field, spk_voice):
+                        spk_blocked.append(f"{item_id} {field} {forms_lang}")
+                        forms_rates = []
+                    for rate in forms_rates:
                         filename = f"{item_id}_{field}_{forms_lang}_{rate}.mp3"
                         mkey = f"{course}/{forms_lang}/{rate}/{cat_lower}/{item_id}_{field}_{forms_lang}_{rate}"
                         content_hash = compute_content_hash(cleaned, voice, rate)
@@ -3664,6 +3690,10 @@ async def main():
 
       if not_filled:
           print(f"  · Ще не наповнені картки (без spk) — поки не озвучую: {not_filled}.", flush=True)
+      if spk_blocked:
+          print(f"⚠ [{course}] Полів без голосу персонажа — НЕ озвучую: {len(spk_blocked)} "
+                f"(напр. {'; '.join(spk_blocked[:5])}). Перевірте spk картки, characters.js і "
+                f"TTS_VOICES_COURSES.", flush=True)
       _PRUNE_JOBS.append((course, raw_items))
 
       # Grammatik-Trainer — ОДИН файл на УНІКАЛЬНЕ слово курсу (не на
