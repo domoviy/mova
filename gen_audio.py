@@ -229,6 +229,7 @@ COURSES = [
     'Deutsch-C1',
     'Leben-in-Deutschland',
     'Deutsch-C1-Beruf',
+    'Deutsch-C1-Business',  # курс у розробці (debugOnly): поки лише терміни (spk.term), лише de 100 %
     'Deutsch-C1-Medizin',   # курс у розробці (debugOnly): озвучується лише de 100 % (AUDIO_CONFIG курсу)
     # Курси SAP: дві мови вивчення — основна en (PRIMARY_LANG) і додаткова de (PRIMARY_LANG_1)
     'SAP-Basis',
@@ -239,6 +240,8 @@ COURSES = [
     'SAP-PP',
     'SAP-HCM',
     'SAP-Change-Management',
+    'SAP-EWM',
+    'SAP-SuccessFactors',
 ]
 
 # Курси, де картку слова озвучуємо лише ПІСЛЯ наповнення — коли в ній уже є spk (його ставить
