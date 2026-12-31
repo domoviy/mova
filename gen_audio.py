@@ -249,9 +249,9 @@ COURSES = [
 # characters.js. Інакше файл записався б голосом за замовчуванням, а потім його довелося б
 # перегенеровувати (так сталося з Deutsch-C1-Business 30.12.2026). Щойно spk заповнено й data/
 # залито — аудіо з'явиться саме. Уже готові файли таких карток не видаляються.
-# Новий курс перевіряється сам; виняток — лише старі курси нижче, де картки БЕЗ spk свідомо
+# Новий курс перевіряється сам; виняток — лише курси нижче, де картки БЕЗ spk свідомо
 # звучать голосом за замовчуванням, і застосунок показує саме цих дикторів (vocabFieldSpeaker).
-SPK_OPTIONAL_COURSES = {'Deutsch-A1', 'Leben-in-Deutschland'}
+SPK_OPTIONAL_COURSES = {'Leben-in-Deutschland'}
 SPK_REQUIRED_COURSES = {c for c in COURSES if c not in SPK_OPTIONAL_COURSES}
 
 # var QUIZ (запитання + правильна відповідь) озвучується в КОЖНОМУ курсі,
@@ -690,12 +690,20 @@ def redemittel_fields(item):
     показує клієнт. Порожній per-мова текст 'task' (типово в картках
     без вступу) природно відсіюється нижче за загальним чеком
     порожнього тексту — не треба перевіряти тут."""
-    fields = ['task', 'q', 'a']
+    turns = ['q', 'a']
     n = 1
     while n <= 30 and (f'q{n}' in item or f'a{n}' in item):
-        if f'q{n}' in item: fields.append(f'q{n}')
-        if f'a{n}' in item: fields.append(f'a{n}')
+        if f'q{n}' in item: turns.append(f'q{n}')
+        if f'a{n}' in item: turns.append(f'a{n}')
         n += 1
+    # Диктор: слова (narrator_<репліка>) і запитання про зміст (ask_<репліка>) стоять ПЕРЕД
+    # названою реплікою; голос — той самий, що в task (див. main()). Полів нема — нічого не додаємо.
+    # goal — друга половина завдання (окремий файл, той самий голос); tips не озвучуємо.
+    fields = ['task'] + (['goal'] if 'goal' in item else [])
+    for t in turns:
+        for prefix in ('narrator_', 'ask_'):
+            if prefix + t in item: fields.append(prefix + t)
+        fields.append(t)
     return fields
 
 def forum_fields(item):
@@ -715,7 +723,8 @@ def forum_fields(item):
     "field_obj = item.get(field)"-цикл нижче (там 'name' резолвився б
     у card['name'] замість тексту репліки-підпису) — обробляється
     окремою гілкою (див. internal_cat == "forum" у main())."""
-    fields = ['task']
+    # Лист у новому форматі: task — ситуація, goal — завдання; tips (пункти) не озвучуємо
+    fields = ['task'] + (['goal'] if item.get('goal') else [])
     for part in item.get('parts') or []:
         role = part.get('role') if isinstance(part, dict) else None
         if role:
@@ -730,8 +739,8 @@ def forum_field_text(item, field):
     'role' — службовий ключ самого part-об'єкта, не мова, тому явно
     виключений з результату (інакше цикл нижче спробував би озвучити
     буквальний рядок ролі, напр. 'anrede', як "текст мовою role")."""
-    if field == 'task':
-        return item.get('task') or {}
+    if field in ('task', 'goal'):
+        return item.get(field) or {}
     for part in item.get('parts') or []:
         if isinstance(part, dict) and part.get('role') == field:
             return {k: v for k, v in part.items() if k != 'role'}
@@ -3489,7 +3498,7 @@ async def main():
                         continue
 
                     if internal_cat == "redemittel":
-                        if field == "task":
+                        if field in ("task", "goal") or field.startswith(("narrator_", "ask_")):
                             # Контекст ПЕРЕД діалогом — НЕ репліка q чи a,
                             # тож не резолвимо через name_q/name_a (це дало
                             # б хибне "startswith('q')==False → роль a" і
