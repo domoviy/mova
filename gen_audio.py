@@ -679,6 +679,14 @@ def resolve_character_voice(characters_list, stored_id, target_lang):
             return c.get("edge_tts")
     return None
 
+def resolve_narrator_voice(characters_list, lang):
+    """Голос дикторки мови lang: запис characters.js з role "narrator" (напр. de_narrator).
+    None — для цієї мови дикторки нема, викликач бере голос із VOICE_MAPPING."""
+    for c in characters_list or []:
+        if c.get("role") == "narrator" and c.get("lang") == lang and c.get("edge_tts"):
+            return c.get("edge_tts")
+    return None
+
 def redemittel_fields(item):
     """Впорядкований список полів-реплік ОДНІЄЇ картки dlg_XXX: 'task'
     (контекст ПЕРЕД діалогом, dlg_task у index.html — не належить
@@ -1061,7 +1069,6 @@ def trim_wanted(course, internal_cat):
 # Персонажа можна писати з мовним префіксом чи без (de_w_anna = w_anna) — схема мовно-нейтральна.
 VOICES_COURSES = {c.strip() for c in os.environ.get('TTS_VOICES_COURSES', '').split(',') if c.strip()}
 VOICED_FIELDS = tuple(f.strip() for f in os.environ.get('TTS_VOICES_FIELDS', 'term,forms,short,def,def2,def3,def4,def5,def6,def7,def8').split(',') if f.strip())
-NARRATOR_VOICE = os.environ.get('TTS_NARRATOR_VOICE', 'en-US-EmmaMultilingualNeural')
 VOICE_VARIANT_SEP = '-'
 _SPK_WARNED = set()
 
@@ -1072,6 +1079,8 @@ def course_speakers(characters_list, lang):
     """[(suffix, edge_tts, gender)] персонажів мови lang у порядку characters.js."""
     out = []
     for c in characters_list or []:
+        if c.get("role") == "narrator":
+            continue   # дикторка — не персонаж, карток VOCAB не читає
         cid, voice = c.get("id") or "", c.get("edge_tts")
         if c.get("lang") != lang or not voice or not cid.startswith(lang + "_"):
             continue
@@ -3503,8 +3512,9 @@ async def main():
                             # тож не резолвимо через name_q/name_a (це дало
                             # б хибне "startswith('q')==False → роль a" і
                             # озвучило вступ голосом ДРУГОГО співрозмовника).
-                            # Окремий, нейтральний голос з VOICE_MAPPING.
-                            voice = get_voice_id(internal_cat, "task", lang)
+                            # Дикторка з characters.js; нема для мови — голос з VOICE_MAPPING.
+                            voice = (resolve_narrator_voice(characters_list, lang)
+                                     or get_voice_id(internal_cat, "task", lang))
                         else:
                             # 'q','q1','q2',... озвучує персонаж з name_q;
                             # 'a','a1','a2',... — персонаж з name_a. Голос

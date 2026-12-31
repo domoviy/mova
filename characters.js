@@ -60,6 +60,10 @@ var CHARACTERS = [
   { "id": "de_w_mia", "gender": "w", "lang": "de", "name": "Mia", "edge_tts": "de-AT-IngridNeural", "avatar": CHARACTER_AVATARS.mia},
   { "id": "de_m_max", "gender": "m", "lang": "de", "name": "Max", "edge_tts": "de-AT-JonasNeural", "avatar": CHARACTER_AVATARS.max},
   
+  // ── Дикторка (role: "narrator") — не персонаж: без аватарки, реплік і карток не читає.
+  // Озвучує в діалогах task, goal, narrator_… і ask_… (gen_audio.py, resolve_narrator_voice).
+  { "id": "de_narrator", "role": "narrator", "gender": "w", "lang": "de", "name": "Emma", "edge_tts": "en-US-EmmaMultilingualNeural"},
+
   // ── Англійська (en-US / en-GB) — приклад стартового набору ──
   { "id": "en_w_julia", "gender": "w", "lang": "en", "name": "Julia", "edge_tts": "en-US-AriaNeural", "avatar": CHARACTER_AVATARS.julia},
   { "id": "en_w_anna", "gender": "w",  "lang": "en", "name": "Jenny", "edge_tts": "en-US-JennyNeural", "avatar": CHARACTER_AVATARS.anna},
@@ -449,10 +453,14 @@ function look(el, dx, dy){
 }
 function turn(el, t){ if(el) el.style.setProperty('--t', t); }
 // side: +1 — персонаж зліва (співрозмовник праворуч), -1 — справа
+// 'partner' — на співрозмовника, 'user' — трохи вниз на користувача, 'front' — рівно вперед, інше — «чат».
+// _gz — лічильник поглядів: хто повертає обличчя пізніше, перевіряє, чи ніхто не змінив погляд після нього.
 function gaze(el, side, where){
   if(!el) return;
+  el._gz = (el._gz || 0) + 1;
   if(where === 'partner'){ turn(el, .7*side); look(el, 1.7*side, 0); }
   else if(where === 'user'){ turn(el, .1*side); look(el, 0, .9); }
+  else if(where === 'front'){ turn(el, 0); look(el, 0, 0); }
   else { turn(el, .45*side); look(el, 1*side, 0); }
 }
 function mouth(el, m){ if(el) el.setAttribute('data-m', m); }
@@ -518,17 +526,21 @@ function mouthAt(words, t){
   }
   return { m:'closed' };                              // після останнього слова
 }
-function talk(el, text, side, getState, isActive){
+// Договорив — обличчя до глядача, рівно вперед; partner (хто слухав) повертається разом із ним.
+// Якщо вже почалася наступна репліка й погляд змінила вона — не чіпаємо.
+function talk(el, text, side, getState, isActive, partner){
   if(!el) return function(){};
   text = String(text || '').replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
   var n = text.length || 1, stopped = false, t0 = performance.now(), lastKey = '', phase = 0, lastFrame = 0, lastWord = null, gest = gestures(el);
   el.classList.add('talking');
   gaze(el, side, 'partner');
+  var gzEl = el._gz, gzPartner = partner ? partner._gz : 0;
   function stop(){
     if(stopped) return; stopped = true;
     el.classList.remove('talking'); gest.stop();
     mouth(el, 'closed');
-    gaze(el, side, 'partner');
+    if(el._gz === gzEl) gaze(el, side, 'front');
+    if(partner && partner._gz === gzPartner) gaze(partner, -side, 'front');
   }
   (function frame(now){
     if(stopped) return;
@@ -555,7 +567,7 @@ function talk(el, text, side, getState, isActive){
       if(m !== lastKey){ mouth(el, m); lastKey = m; }
       if(st === false || dur < LOOK_MIN){}
       else if(phase === 0 && p >= .4){ phase = 1; turn(el, .3*side); look(el, 0, .9); }   // очі — на користувача, голова лише трохи
-      else if(phase === 1 && p >= .8){ phase = 2; gaze(el, side, 'partner'); }
+      else if(phase === 1 && p >= .8){ phase = 2; gaze(el, side, 'partner'); gzEl = el._gz; }
     }
     requestAnimationFrame(frame);
   })(performance.now());
