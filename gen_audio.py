@@ -373,8 +373,9 @@ class ManifestStore:
         except Exception:
             pass
         self._sync_index()
-        if old_shards is not None and self._index_counts and old_shards != self._index_counts and STORAGE != 'git':
-            print(f"— [{course}] index.json перебудовано з наявних шардів: {old_shards} → {self._index_counts}", flush=True)
+        # Так само, якщо index.json у R2 зник зовсім, а шарди є (Deutsch-C1-Beruf, 01.01.2027).
+        if self._index_counts and old_shards != self._index_counts and STORAGE != 'git':
+            print(f"— [{course}] index.json перебудовано з наявних шардів: {old_shards or 'не було'} → {self._index_counts}", flush=True)
             _R2_PENDING_MANIFESTS.add(_audio_rel(index_path(course)))
 
     def get(self, mkey, default=None):
@@ -2524,6 +2525,40 @@ def r2_cleanup_orphans():
             print(f"⚠️  [{course}] Видалення не вдалося ({e}).", flush=True)
     print(f"— [R2] Зайвих файлів знайдено: {total_found}, видалено: {total_deleted}.", flush=True)
 
+def r2_manifest_candidates():
+    """Шляхи маніфестів (відносно AUDIO_ROOT), які МОЖУТЬ бути в R2; відсутні rclone пропускає."""
+    paths = {SHARD_FILE, f"{SYSTEM_DIR}/{SHARD_FILE}"}   # старий спільний маніфест; службові фрази
+    for course in COURSES:
+        paths.add(f"{course}/{INDEX_FILE}")
+        paths.add(f"{course}/{SHARD_FILE}")               # старий монолітний маніфест курсу
+        try:
+            core = json.loads((course_data_dir(course) / 'core.json').read_text(encoding='utf-8'))
+            config = core['globals'].get('AUDIO_CONFIG') or {}
+        except Exception:
+            continue                                      # бази немає — курс однаково пропускається в main()
+        for lang, rates in config.items():
+            paths.update(f"{course}/{lang}/{rate}/{SHARD_FILE}" for rate in rates)
+    return paths
+
+def _rclone_pull_exact(rel_paths):
+    """Стягує з R2 лише названі файли, без переліку бакета. Відсутній файл — не помилка,
+    але збій мережі чи доступу зупиняє прогін (check=True): неповні маніфести означали б
+    перегенерацію вже готового аудіо."""
+    if not rel_paths:
+        return
+    import tempfile
+    with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False, encoding='utf-8') as f:
+        f.write('\n'.join(sorted(rel_paths)) + '\n')
+        list_file = f.name
+    try:
+        subprocess.run([
+            "rclone", "copy", R2_DEST, str(AUDIO_ROOT),
+            "--files-from-raw", list_file, "--no-traverse", "--checksum",
+            "--transfers", "8", "--retries", "3", "--low-level-retries", "10",
+        ], check=True, timeout=R2_TIMEOUT)
+    finally:
+        os.unlink(list_file)
+
 def r2_pull_manifests():
     """Режим 'r2': аудіо в репозиторії немає, тож ManifestStore не мав би з чого читати — і
     скрипт вирішив би, що НІЧОГО ще не згенеровано, та почав би перегенеровувати все аудіо.
@@ -2531,11 +2566,25 @@ def r2_pull_manifests():
     жодного index.json — зупиняємось (TTS_ALLOW_EMPTY_R2=1 — свідомий старт з порожнього бакета)."""
     AUDIO_ROOT.mkdir(parents=True, exist_ok=True)
     print(f"— [R2] Стягую маніфести з {R2_DEST} ...", flush=True)
-    subprocess.run([
-        "rclone", "copy", R2_DEST, str(AUDIO_ROOT),
-        "--include", "manifest.json", "--include", "index.json",
-        "--checksum", "--fast-list", "--retries", "3",
-    ], check=True, timeout=R2_TIMEOUT)
+    # Беремо маніфести за ТОЧНИМИ шляхами, а не фільтром --include по всьому бакету: з фільтром
+    # rclone спершу перелічує всі файли (01.01.2027 — понад 270 000) і не вкладався в R2_TIMEOUT.
+    # 1) index.json і шарди за AUDIO_CONFIG курсу (шард знайдеться, навіть якщо index.json зник).
+    _rclone_pull_exact(r2_manifest_candidates())
+    # 2) Решта шардів, які перелічує index.json (швидкість чи мову вже прибрано з AUDIO_CONFIG).
+    listed = set()
+    for course in COURSES:
+        try:
+            shards = json.loads(index_path(course).read_text(encoding='utf-8')).get('shards') or {}
+        except FileNotFoundError:
+            continue
+        except Exception as e:
+            print(f"⚠ [{course}] {INDEX_FILE} не прочитано ({e}).", flush=True)
+            continue
+        listed.update(f"{course}/{s}/{SHARD_FILE}" for s in shards)
+    _rclone_pull_exact({p for p in listed if not (AUDIO_ROOT / p).exists()})
+    for p in sorted(listed):
+        if not (AUDIO_ROOT / p).exists():
+            print(f"⚠ [R2] {p} є в {INDEX_FILE}, але в бакеті його немає — записи вважаються відсутніми.", flush=True)
     n = len(list(AUDIO_ROOT.glob(f'*/{INDEX_FILE}')))
     if n == 0 and os.environ.get('TTS_ALLOW_EMPTY_R2') != '1':
         raise SystemExit("❌ [R2] З бакета не прийшло жодного index.json — зупиняюсь, щоб не "
